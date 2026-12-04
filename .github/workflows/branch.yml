@@ -1,0 +1,42 @@
+name: Branch
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - "hotfix/**"
+      - "release/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/verificacoes.yml
+
+  abrir-pr:
+    needs: ci
+    if: startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'hotfix/')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Abrir a PR, se ainda não existir
+        run: |
+          case "$BRANCH" in
+            feature/*) destino=develop ;;
+            hotfix/*) destino=main ;;
+          esac
+          aberta=$(gh pr list --head "$BRANCH" --base "$destino" --state open --json number --jq 'length')
+          if [ "$aberta" = "0" ]; then
+            gh pr create --head "$BRANCH" --base "$destino" --title "$BRANCH" \
+              --body "PR aberta pela esteira depois que as verificações passaram."
+          fi

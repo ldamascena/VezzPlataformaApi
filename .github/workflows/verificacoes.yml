@@ -1,0 +1,68 @@
+name: Verificações
+
+# Chamado pelos outros workflows sempre no job "ci", para os checks terem o mesmo nome
+# ("ci / build-e-testes" etc.). Os rulesets de develop e main dependem desses nomes.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:19
+        # Banco descartável, que só existe durante a execução.
+        env:
+          POSTGRES_USER: vezz
+          POSTGRES_PASSWORD: somenteci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vezz"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      Postgres__ConnectionString: Host=localhost;Port=5432;Username=vezz;Password=somenteci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Vezz.slnx
+      - run: dotnet test Vezz.slnx --no-build
+
+  segredos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --verbose /repo
+
+  pacotes-vulneraveis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore Vezz.slnx
+      - name: Procurar vulnerabilidades conhecidas
+        run: |
+          dotnet list Vezz.slnx package --vulnerable --include-transitive --format json > pacotes.json
+          cat pacotes.json
+          jq -e '[.. | objects | .vulnerabilities? // empty] | length == 0' pacotes.json
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t vezz-api .

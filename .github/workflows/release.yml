@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/verificacoes.yml
+
+  abrir-release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Abrir a versão
+        run: |
+          # Retorno de hotfix sem nada novo na develop não gera release.
+          if git diff --quiet origin/main HEAD; then
+            echo "A develop não tem diferença para a main."
+            exit 0
+          fi
+
+          abertas=$(git ls-remote --heads origin 'release/v*')
+          if echo "$abertas" | grep -q "^$GITHUB_SHA"; then
+            echo "Este commit já tem um release."
+            exit 0
+          fi
+          abertas=$(echo "$abertas" | sed -n 's#.*refs/heads/release/##p')
+
+          base=$( { git tag -l 'v*'; echo "$abertas"; } \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+
+          if [ -z "$base" ]; then
+            versao=v0.1.0
+          else
+            IFS=. read -r maior menor correcao <<< "${base#v}"
+            rotulos=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[].labels[].name')
+            if echo "$rotulos" | grep -qx 'versao:major'; then
+              versao="v$((maior + 1)).0.0"
+            elif echo "$rotulos" | grep -qx 'versao:minor'; then
+              versao="v$maior.$((menor + 1)).0"
+            else
+              versao="v$maior.$menor.$((correcao + 1))"
+            fi
+          fi
+
+          git push origin "HEAD:refs/heads/release/$versao"
+          gh release create "$versao" --draft --target "release/$versao" --title "$versao" --generate-notes
+          gh pr create --base main --head "release/$versao" --title "Release $versao" \
+            --body "Fazer o merge desta PR publica a versão $versao."
+
+          # O release novo já contém tudo dos anteriores que não foram publicados.
+          for antiga in $abertas; do
+            if [ "$(gh release view "$antiga" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+              gh release delete "$antiga" --yes
+            fi
+            # Apagar a branch fecha a PR dela.
+            git push origin --delete "release/$antiga"
+          done

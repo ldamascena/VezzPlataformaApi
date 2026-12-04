@@ -1,0 +1,34 @@
+name: Origem da PR
+
+# pull_request_target roda com permissão de escrita, inclusive para PRs de fork.
+# Por isso este workflow nunca baixa nem executa o código da PR.
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+    branches:
+      - develop
+      - main
+
+permissions:
+  pull-requests: write
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMERO: ${{ github.event.pull_request.number }}
+      DESTINO: ${{ github.event.pull_request.base.ref }}
+      ORIGEM: ${{ github.event.pull_request.head.ref }}
+      REPO_ORIGEM: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - name: Fechar PR de origem não permitida
+        run: |
+          if [ "$REPO_ORIGEM" = "$GH_REPO" ]; then
+            case "$DESTINO:$ORIGEM" in
+              develop:feature/* | develop:main | main:release/* | main:hotfix/*) exit 0 ;;
+            esac
+          fi
+          gh pr close "$NUMERO" --comment "PR fechada pela esteira. Para a develop, use uma branch feature/ deste repositório; para a main, release/ ou hotfix/."
+          exit 1
