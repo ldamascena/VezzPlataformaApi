@@ -1,0 +1,62 @@
+name: Publicar
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/verificacoes.yml
+
+  publicar:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Publicar a versão
+        run: |
+          origem=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.base.ref == "main" and .merged_at != null)][0].head.ref // ""')
+
+          case "$origem" in
+            release/v*)
+              gh release edit "${origem#release/}" --draft=false --target "$GITHUB_SHA" --latest
+              ;;
+
+            hotfix/*)
+              ultima=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+              IFS=. read -r maior menor correcao <<< "${ultima#v}"
+              versao="v${maior:-0}.${menor:-1}.$(( ${correcao:--1} + 1 ))"
+
+              # Um release aberto com o mesmo número sai de cena; o retorno para a develop abre outro.
+              if git ls-remote --exit-code --heads origin "release/$versao" > /dev/null; then
+                gh release delete "$versao" --yes || true
+                git push origin --delete "release/$versao"
+              fi
+
+              gh release create "$versao" --target "$GITHUB_SHA" --title "$versao" --generate-notes --latest
+              gh pr create --base develop --head main --title "Retorno do hotfix $versao" \
+                --body "Leva o hotfix da main de volta para a develop."
+              ;;
+
+            *)
+              echo "Commit sem PR de release ou hotfix: nada a publicar."
+              ;;
+          esac

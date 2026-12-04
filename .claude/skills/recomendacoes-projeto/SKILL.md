@@ -80,4 +80,5 @@ A stack escolhida é: Minimal API, Carter, Scalar, Serilog, mapeamento manual, v
 - Horário e antecedência valem só para pedidos do app; o salão agenda e aceita quando quiser.
 - Encaixe é lista de espera (nunca dois no mesmo horário). O limite de pendentes é o total da empresa e só avisa.
 - Ainda só gravados: encaixe, sinal, cancelamento. Faltam também envio do aviso e consulta das regras pelo app.
-- Fora do escopo por enquanto: refresh token, eventos de domínio, outbox, CI/CD e HTTPS no container.
+- CI no GitHub Actions: `develop` e `main` só recebem PR; release a cada merge na `develop` (fluxo no `README.md`). O repositório é público.
+- Fora do escopo por enquanto: refresh token, eventos de domínio, outbox, deploy automático e HTTPS no container.
