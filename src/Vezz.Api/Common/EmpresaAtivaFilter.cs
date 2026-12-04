@@ -1,0 +1,19 @@
+using Vezz.Application.Empresas.VerificarAcesso;
+using Vezz.Domain.Empresas;
+
+namespace Vezz.Api.Common;
+
+/// <summary>Recusa empresa suspensa ou usuário desativado, mesmo com token ainda válido.</summary>
+public class EmpresaAtivaFilter(VerificarAcessoHandler handler) : IEndpointFilter
+{
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        var permitido = await handler.HandleAsync(
+            new VerificarAcessoQuery(http.User.EmpresaId(), http.User.UsuarioId()), http.RequestAborted);
+
+        return permitido
+            ? await next(context)
+            : TypedResults.Problem(title: "Acesso suspenso.", statusCode: StatusCodes.Status403Forbidden);
+    }
+}

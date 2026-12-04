@@ -1,0 +1,74 @@
+using Microsoft.Extensions.DependencyInjection;
+using Vezz.Application.Agendamentos;
+using Vezz.Application.Auth.Login;
+using Vezz.Application.Pedidos;
+using Vezz.Application.Profissionais;
+using Vezz.Application.Servicos;
+using Vezz.Application.Clientes.Atualizar;
+using Vezz.Application.Clientes.Cadastrar;
+using Vezz.Application.Clientes.Excluir;
+using Vezz.Application.Clientes.Listar;
+using Vezz.Application.Clientes.Obter;
+using Vezz.Application.ContasCliente;
+using Vezz.Application.ContasCliente.Atualizar;
+using Vezz.Application.ContasCliente.AtualizarAlergias;
+using Vezz.Application.ContasCliente.Login;
+using Vezz.Application.ContasCliente.Obter;
+using Vezz.Application.ContasCliente.ObterCadastro;
+using Vezz.Application.ContasCliente.Registrar;
+using Vezz.Application.ContasCliente.Vincular;
+using Vezz.Application.Configuracoes.AtualizarConfiguracao;
+using Vezz.Application.Configuracoes.ObterConfiguracao;
+using Vezz.Application.Empresas.AlterarStatus;
+using Vezz.Application.Empresas.CriarEmpresa;
+using Vezz.Application.Empresas.ListarEmpresas;
+using Vezz.Application.Empresas.ObterEmpresa;
+using Vezz.Application.Empresas.VerificarAcesso;
+using Vezz.Application.Usuarios.AlterarAcessoProfissional;
+using Vezz.Application.Usuarios.CadastrarProfissional;
+
+namespace Vezz.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services) => services
+        .AddScoped<LoginHandler>()
+        .AddScoped<CriarEmpresaHandler>()
+        .AddScoped<ObterEmpresaHandler>()
+        .AddScoped<ListarEmpresasHandler>()
+        .AddScoped<AlterarStatusHandler>()
+        .AddScoped<VerificarAcessoHandler>()
+        .AddScoped<ObterConfiguracaoHandler>()
+        .AddScoped<AtualizarConfiguracaoHandler>()
+        .AddScoped<CadastrarProfissionalHandler>()
+        .AddScoped<AlterarAcessoProfissionalHandler>()
+        .AddScoped<CadastrarClienteHandler>()
+        .AddScoped<ListarClientesHandler>()
+        .AddScoped<ObterClienteHandler>()
+        .AddScoped<AtualizarClienteHandler>()
+        .AddScoped<ExcluirClienteHandler>()
+        .AddScoped<AcessoAoSalao>()
+        .AddScoped<RegistrarContaHandler>()
+        .AddScoped<LoginClienteHandler>()
+        .AddScoped<ObterContaHandler>()
+        .AddScoped<AtualizarContaHandler>()
+        .AddScoped<VincularSalaoHandler>()
+        .AddScoped<ObterMeuCadastroHandler>()
+        .AddScoped<AtualizarAlergiasHandler>()
+        .AddScoped<ProfissionalConsultas>()
+        .AddScoped<CriarServicoHandler>()
+        .AddScoped<AtualizarServicoHandler>()
+        .AddScoped<ExcluirServicoHandler>()
+        .AddScoped<ObterServicoHandler>()
+        .AddScoped<ListarServicosHandler>()
+        .AddScoped<CriarAgendamentoHandler>()
+        .AddScoped<ListarAgendamentosHandler>()
+        .AddScoped<ObterAgendamentoHandler>()
+        .AddScoped<EncerrarAgendamentoHandler>()
+        .AddScoped<SolicitarPedidoHandler>()
+        .AddScoped<AceitarPedidoHandler>()
+        .AddScoped<ListarPedidosHandler>()
+        .AddScoped<ObterPedidoHandler>()
+        .AddScoped<ObterAvisoPendentesHandler>()
+        .AddScoped<EncerrarPedidoHandler>();
+}

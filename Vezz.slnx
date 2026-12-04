@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vezz.Domain/Vezz.Domain.csproj" />
+    <Project Path="src/Vezz.Application/Vezz.Application.csproj" />
+    <Project Path="src/Vezz.Infrastructure/Vezz.Infrastructure.csproj" />
+    <Project Path="src/Vezz.Api/Vezz.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Vezz.Tests/Vezz.Tests.csproj" />
+  </Folder>
+</Solution>

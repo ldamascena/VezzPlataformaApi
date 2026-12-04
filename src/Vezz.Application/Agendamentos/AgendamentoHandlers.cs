@@ -1,0 +1,140 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
+using Vezz.Application.Abstractions;
+using Vezz.Application.Common;
+using Vezz.Application.Profissionais;
+using Vezz.Domain.Agenda;
+using Vezz.Domain.Clientes;
+using Vezz.Domain.Common;
+using Vezz.Domain.Servicos;
+
+namespace Vezz.Application.Agendamentos;
+
+public record CriarAgendamentoCommand(
+    string EmpresaId, string ClienteId, string ProfissionalId, string ServicoId, DateTime Inicio);
+
+/// <summary>Agendamento direto pelo salão.</summary>
+public class CriarAgendamentoHandler(
+    IEmpresaContextFactory empresas, ProfissionalConsultas profissionais,
+    ILogger<CriarAgendamentoHandler> logger)
+{
+    public async Task<Result<AgendamentoResponse>> HandleAsync(CriarAgendamentoCommand command, CancellationToken ct)
+    {
+        await using var context = empresas.Para(command.EmpresaId);
+
+        if (!Guid.TryParse(command.ClienteId, out _)
+            || !await context.Clientes.AnyAsync(c => c.ClienteId == command.ClienteId, ct))
+            return ClienteErros.NaoEncontrado;
+
+        if (!Guid.TryParse(command.ServicoId, out _))
+            return ServicoErros.NaoEncontrado;
+        var servico = await context.Servicos.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.ServicoId == command.ServicoId && s.Ativo, ct);
+        if (servico is null)
+            return ServicoErros.NaoEncontrado;
+
+        if (!await profissionais.ExisteAsync(command.EmpresaId, command.ProfissionalId, ct))
+            return AgendaErros.ProfissionalInvalido;
+
+        var resultado = Agendamento.Criar(command.ClienteId, command.ProfissionalId, servico.ServicoId,
+            servico.Nome, servico.Preco, servico.DuracaoMinutos, command.Inicio);
+        if (!resultado.Sucesso)
+            return resultado.Erro!;
+
+        context.Agendamentos.Add(resultado.Valor);
+        try
+        {
+            // A restrição de exclusão do banco impede dois horários sobrepostos.
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.Sobreposto())
+        {
+            return AgendaErros.HorarioOcupado;
+        }
+
+        logger.LogInformation("Agendamento {AgendamentoId} criado na empresa {EmpresaId}",
+            resultado.Valor.AgendamentoId, command.EmpresaId);
+        return resultado.Valor.ParaResponse();
+    }
+}
+
+public record ListarAgendamentosQuery(
+    string EmpresaId, DateTime De, DateTime Ate, string? ProfissionalId, string? ClienteId, int Pagina, int Tamanho);
+
+public class ListarAgendamentosHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura)
+{
+    public async Task<Pagina<AgendamentoResponse>> HandleAsync(ListarAgendamentosQuery query, CancellationToken ct)
+    {
+        await using var context = empresas.Para(query.EmpresaId);
+        var filtro = context.Agendamentos.AsNoTracking()
+            .Where(a => a.Inicio >= query.De && a.Inicio < query.Ate);
+
+        // Id fora do formato não existe no banco; filtrar por ele geraria exceção.
+        if (query.ProfissionalId is { } profissional)
+            filtro = Guid.TryParse(profissional, out _)
+                ? filtro.Where(a => a.ProfissionalId == profissional)
+                : filtro.Where(a => false);
+        if (query.ClienteId is { } cliente)
+            filtro = filtro.Where(a => a.ClienteId == cliente);
+
+        var total = await leitura.ExecutarAsync(token => filtro.LongCountAsync(token), ct);
+        var itens = await leitura.ExecutarAsync(
+            token => filtro.OrderBy(a => a.Inicio).ThenBy(a => a.AgendamentoId)
+                .Skip((query.Pagina - 1) * query.Tamanho).Take(query.Tamanho).ToListAsync(token), ct);
+
+        return new(itens.Select(a => a.ParaResponse()).ToList(), query.Pagina, query.Tamanho, total);
+    }
+}
+
+public class ObterAgendamentoHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura)
+{
+    public async Task<Result<AgendamentoResponse>> HandleAsync(
+        string empresaId, string agendamentoId, CancellationToken ct)
+    {
+        if (!Guid.TryParse(agendamentoId, out _))
+            return AgendaErros.AgendamentoNaoEncontrado;
+
+        await using var context = empresas.Para(empresaId);
+        var agendamento = await leitura.ExecutarAsync<Agendamento?>(
+            async token => await context.Agendamentos.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.AgendamentoId == agendamentoId, token), ct);
+
+        return agendamento is null ? AgendaErros.AgendamentoNaoEncontrado : agendamento.ParaResponse();
+    }
+}
+
+public class EncerrarAgendamentoHandler(IEmpresaContextFactory empresas)
+{
+    public async Task<Result> HandleAsync(
+        string empresaId, string agendamentoId, StatusAgendamento novo, CancellationToken ct)
+    {
+        if (!Guid.TryParse(agendamentoId, out _))
+            return Result.Falha(AgendaErros.AgendamentoNaoEncontrado);
+
+        await using var context = empresas.Para(empresaId);
+        var agendamento = await context.Agendamentos
+            .FirstOrDefaultAsync(a => a.AgendamentoId == agendamentoId, ct);
+        if (agendamento is null)
+            return Result.Falha(AgendaErros.AgendamentoNaoEncontrado);
+
+        var resultado = novo switch
+        {
+            StatusAgendamento.Concluido => agendamento.Concluir(),
+            StatusAgendamento.Cancelado => agendamento.Cancelar(),
+            StatusAgendamento.NaoCompareceu => agendamento.RegistrarFalta(),
+            _ => Result.Falha(AgendaErros.StatusNaoPermite)
+        };
+        if (!resultado.Sucesso)
+            return resultado;
+
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result.Falha(AgendaErros.StatusNaoPermite);
+        }
+        return Result.Ok();
+    }
+}
