@@ -18,9 +18,9 @@ public static class ConfiguracaoErros
         "Informe cada dia uma vez, com abertura antes do fechamento e o intervalo completo dentro do expediente.");
 
     public static readonly Erro ForaDoHorario = new(TipoErro.Validacao,
-        "O horário está fora do funcionamento do salão.");
+        "O horário está fora do funcionamento do estabelecimento.");
     public static readonly Erro MuitoEmCimaDaHora = new(TipoErro.Validacao,
-        "O salão exige mais antecedência para o pedido.");
+        "O estabelecimento exige mais antecedência para o pedido.");
     public static readonly Erro MuitoDistante = new(TipoErro.Validacao,
-        "O salão ainda não aceita pedidos para uma data tão distante.");
+        "O estabelecimento ainda não aceita pedidos para uma data tão distante.");
 }

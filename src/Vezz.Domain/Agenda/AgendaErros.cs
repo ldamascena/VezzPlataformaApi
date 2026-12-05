@@ -18,8 +18,8 @@ public static class AgendaErros
     public static readonly Erro HorarioOcupado = new(TipoErro.Conflito, "O profissional já tem esse horário ocupado.");
     public static readonly Erro StatusNaoPermite = new(TipoErro.Conflito, "A situação atual não permite essa ação.");
     public static readonly Erro MuitosPendentes = new(TipoErro.Conflito,
-        "Aguarde o salão responder os pedidos pendentes.");
+        "Aguarde o estabelecimento responder os pedidos pendentes.");
 
     public static readonly Erro OnlineDesativado = new(TipoErro.Proibido,
-        "Este salão não aceita agendamento pelo aplicativo.");
+        "Este estabelecimento não aceita agendamento pelo aplicativo.");
 }

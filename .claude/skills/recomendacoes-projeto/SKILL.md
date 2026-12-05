@@ -10,7 +10,7 @@ Antes de planejar ou implementar algo, leia as recomendações abaixo e siga as 
 As convenções gerais de código ficam no `CLAUDE.md`; não as repita aqui.
 
 ## O que vou fazer
-O Vezz é um sistema para manicure/pedicure, barbearia e estética, com:
+O Vezz é um sistema de pedidos e agendamentos para estabelecimentos em geral, com:
 - um CRM geral, controlado por mim, para as empresas contratantes;
 - um CRM para cada empresa, com funções diferentes do geral;
 - um aplicativo para cada empresa, com pedido de serviços e agendamentos.
