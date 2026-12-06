@@ -5,7 +5,18 @@ using Vezz.Domain.Common;
 namespace Vezz.Domain.Empresas;
 
 // Os números são gravados no banco: não reordene nem reaproveite.
-public enum Segmento { Barbearia = 1, ManicurePedicure = 2, Estetica = 3 }
+public enum Segmento
+{
+    Barbearia = 1,
+    ManicurePedicure = 2,
+    Estetica = 3,
+    Saude = 4,
+    Alimentacao = 5,
+    Automotivo = 6,
+    Pet = 7,
+    Educacao = 8,
+    Outros = 9
+}
 
 public enum StatusEmpresa { Ativa = 1, Suspensa = 2 }
 

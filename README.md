@@ -1,6 +1,6 @@
 # Vezz
 
-Sistema para manicure/pedicure, barbearia e estética. Backend em Minimal API (.NET 10) com PostgreSQL.
+Sistema de pedidos e agendamentos para estabelecimentos em geral. Backend em Minimal API (.NET 10) com PostgreSQL.
 
 Como rodar e testar: veja o [CLAUDE.md](CLAUDE.md). Desenho do sistema: [docs/arquitetura.md](docs/arquitetura.md).
 

@@ -1,6 +1,6 @@
 # Vezz
 
-Sistema para manicure/pedicure, barbearia e estética. Backend em Minimal API (.NET 10) com PostgreSQL e EF Core. Clean Architecture + Vertical Slice + DDD.
+Sistema de pedidos e agendamentos para estabelecimentos em geral. Backend em Minimal API (.NET 10) com PostgreSQL e EF Core. Clean Architecture + Vertical Slice + DDD.
 
 ## Comandos
 - Compilar: `dotnet build`
