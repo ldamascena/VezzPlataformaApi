@@ -76,7 +76,8 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
+// Scalar:Habilitado libera a tela em um ambiente de teste sem sair do modo Production.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Scalar:Habilitado"))
 {
     app.MapOpenApi().WithDocumentPerVersion();
     app.MapScalarApiReference();
