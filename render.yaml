@@ -1,0 +1,33 @@
+# Ambiente de teste no Render (plano gratuito), com o PostgreSQL no Neon. Veja o README.md.
+# O repositório é público: segredos ficam só no painel do Render.
+services:
+  - type: web
+    name: vezz-teste
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    # O deploy é manual, pelo painel.
+    autoDeployTrigger: "off"
+    # Não consulta o banco, para o Neon poder dormir.
+    healthCheckPath: /health/live
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Atrás do proxy do Render: reconhece o HTTPS e o IP de origem.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      - key: Scalar__Habilitado
+        value: "true"
+      - key: RateLimit__AutenticacaoPorMinuto
+        value: "10"
+      - key: Jwt__Key
+        generateValue: true
+      - key: Postgres__ConnectionString
+        sync: false
+      - key: Admin__Email
+        sync: false
+      - key: Admin__Senha
+        sync: false
