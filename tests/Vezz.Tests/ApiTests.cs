@@ -170,6 +170,19 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.TooManyRequests, terceira.StatusCode);
     }
 
+    [Theory]
+    [InlineData("false", HttpStatusCode.NotFound)]
+    [InlineData("true", HttpStatusCode.OK)]
+    public async Task Fora_de_desenvolvimento_o_scalar_depende_da_configuracao(string habilitado, HttpStatusCode esperado)
+    {
+        var client = factory
+            .WithWebHostBuilder(b => b.UseEnvironment("Production").UseSetting("Scalar:Habilitado", habilitado))
+            .CreateClient();
+
+        Assert.Equal(esperado, (await client.GetAsync("/openapi/v1.json")).StatusCode);
+        Assert.Equal(esperado, (await client.GetAsync("/scalar/")).StatusCode);
+    }
+
     [Fact]
     public async Task Respostas_trazem_cabecalhos_de_seguranca_e_correlacao()
     {
