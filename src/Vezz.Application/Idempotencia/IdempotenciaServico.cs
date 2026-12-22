@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Vezz.Application.Abstractions;
+using Vezz.Application.Common;
 using Vezz.Domain.Idempotencia;
 
 namespace Vezz.Application.Idempotencia;
@@ -39,7 +40,7 @@ public class IdempotenciaServico
                 // O índice único decide quem começa quando duas requisições chegam juntas.
                 await context.SaveChangesAsync(ct);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex) when (ex.Duplicado())
             {
                 return new(DecisaoIdempotencia.EmAndamento, null);
             }

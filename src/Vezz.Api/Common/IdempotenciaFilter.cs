@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Vezz.Application.Abstractions;
 using Vezz.Application.ContasCliente;
@@ -53,6 +54,12 @@ public partial class IdempotenciaFilter(
             if (!salao.Sucesso)
                 return await next(context); // o próprio endpoint responde ao erro
             banco = salao.Valor;
+            // Só quem já tem registro no salão grava chaves nele (evita encher a tabela de qualquer empresa).
+            if (!await banco.Clientes.AsNoTracking().AnyAsync(c => c.ContaClienteId == usuarioId, ct))
+            {
+                await banco.DisposeAsync();
+                return await next(context);
+            }
         }
         else
         {
@@ -86,7 +93,7 @@ public partial class IdempotenciaFilter(
         }
         catch
         {
-            await servico.LiberarAsync(banco, registro, CancellationToken.None);
+            await TentarAsync(() => servico.LiberarAsync(banco, registro, CancellationToken.None), usuarioId);
             throw;
         }
 
@@ -94,22 +101,39 @@ public partial class IdempotenciaFilter(
         if (status is >= 200 and < 300)
         {
             var corpo = valor is null ? null : JsonSerializer.Serialize(valor, valor.GetType(), json.Value.SerializerOptions);
-            await servico.ConcluirAsync(banco, registro, status.Value, corpo, CancellationToken.None);
+            await TentarAsync(() => servico.ConcluirAsync(banco, registro, status.Value, corpo, CancellationToken.None), usuarioId);
         }
         else
         {
             // Falhou: o cliente pode tentar de novo com a mesma chave.
-            await servico.LiberarAsync(banco, registro, CancellationToken.None);
+            if (status is null)
+                logger.LogWarning("Resposta sem status HTTP; a Idempotency-Key do usuário {UsuarioId} foi liberada", usuarioId);
+            await TentarAsync(() => servico.LiberarAsync(banco, registro, CancellationToken.None), usuarioId);
         }
 
         return resultado;
+    }
+
+    // O recurso já foi gravado: falhar aqui não pode virar 500 nem mascarar a exceção original.
+    // Se o registro ficar "processando", a chave devolve 409 até o limite de abandono.
+    private async Task TentarAsync(Func<Task> acao, string usuarioId)
+    {
+        try
+        {
+            await acao();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Falha ao atualizar a Idempotency-Key do usuário {UsuarioId}", usuarioId);
+        }
     }
 
     private string Impressao(EndpointFilterInvocationContext context)
     {
         var request = context.HttpContext.Request;
         var corpo = context.Arguments
-            .Where(a => a is not null && a.GetType().Name.EndsWith("Request", StringComparison.Ordinal))
+            .Where(a => a is not null && a is not CancellationToken && a is not System.Security.Claims.ClaimsPrincipal
+                && !a.GetType().Namespace!.StartsWith("Vezz.Application", StringComparison.Ordinal))
             .Select(a => JsonSerializer.Serialize(a, a!.GetType(), json.Value.SerializerOptions));
         var texto = $"{request.Method}|{request.Path}|{string.Join('|', corpo)}";
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
