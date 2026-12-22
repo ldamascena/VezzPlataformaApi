@@ -7,7 +7,8 @@ using Vezz.Infrastructure.Resilience;
 
 namespace Vezz.Api.Middlewares;
 
-public class DatabaseExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
+public class DatabaseExceptionHandler(IProblemDetailsService problemDetails, ILogger<DatabaseExceptionHandler> logger)
+    : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext context, Exception exception, CancellationToken cancellationToken)
@@ -28,6 +29,9 @@ public class DatabaseExceptionHandler(IProblemDetailsService problemDetails) : I
         if (problema is not { } p)
             return false;
 
+        // Só o tipo da exceção: a mensagem do banco pode trazer valores dos registros.
+        logger.LogWarning("Conflito ou indisponibilidade do banco ({Status}): {TipoExcecao}",
+            p.Status, exception.GetType().Name);
         context.Response.StatusCode = p.Status;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {

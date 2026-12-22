@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Vezz.Application.Abstractions;
 using Vezz.Application.Common;
 using Vezz.Domain.Clientes;
@@ -9,7 +10,8 @@ namespace Vezz.Application.ContasCliente.Login;
 public record LoginClienteCommand(string Telefone, string Senha);
 
 public class LoginClienteHandler(
-    IPlataformaContext context, ILeituraResiliente leitura, ISenhaHasher hasher, ITokenService tokens)
+    IPlataformaContext context, ILeituraResiliente leitura, ISenhaHasher hasher, ITokenService tokens,
+    ILogger<LoginClienteHandler> logger)
 {
     public async Task<Result<TokenGerado>> HandleAsync(LoginClienteCommand command, CancellationToken ct)
     {
@@ -19,7 +21,11 @@ public class LoginClienteHandler(
                 .FirstOrDefaultAsync(c => c.Telefone == telefone, token), ct);
 
         if (conta is null || !hasher.Verificar(conta.SenhaHash, command.Senha))
+        {
+            // Sem telefone no log; só o id, quando a conta existe.
+            logger.LogWarning("Login de cliente recusado (ContaClienteId {ContaClienteId})", conta?.ContaClienteId);
             return ClienteErros.CredenciaisInvalidas;
+        }
 
         return tokens.Gerar(conta);
     }
