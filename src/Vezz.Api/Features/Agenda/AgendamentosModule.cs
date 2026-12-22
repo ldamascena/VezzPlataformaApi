@@ -15,7 +15,7 @@ public class AgendamentosModule : ICarterModule
     {
         var group = app.MapGrupoEmpresa("agendamentos", "Agendamentos");
 
-        group.MapPost("/", CriarAsync).Validar<CriarAgendamentoRequest>();
+        group.MapPost("/", CriarAsync).Validar<CriarAgendamentoRequest>().RequireIdempotencia();
         group.MapGet("/", ListarAsync);
         group.MapGet("/em-aberto",
             async (ClaimsPrincipal user, ObterAgendamentosEmAbertoHandler handler, CancellationToken ct) =>
