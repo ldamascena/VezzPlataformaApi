@@ -9,7 +9,7 @@ namespace Vezz.Application.Empresas.AlterarStatus;
 
 public record AlterarStatusCommand(string EmpresaId, StatusEmpresa Status);
 
-public class AlterarStatusHandler(IPlataformaContext context, ILogger<AlterarStatusHandler> logger)
+public class AlterarStatusHandler(IPlataformaContext context, ICache cache, ILogger<AlterarStatusHandler> logger)
 {
     public async Task<Result> HandleAsync(AlterarStatusCommand command, CancellationToken ct)
     {
@@ -24,6 +24,7 @@ public class AlterarStatusHandler(IPlataformaContext context, ILogger<AlterarSta
         else empresa.Reativar();
 
         await context.SaveChangesAsync(ct);
+        cache.Remover(ChavesCache.EmpresaAtiva(empresa.EmpresaId));
         logger.LogInformation("Empresa {EmpresaId} agora está {Status}", empresa.EmpresaId, empresa.Status);
         return Result.Ok();
     }

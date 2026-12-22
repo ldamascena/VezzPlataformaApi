@@ -10,7 +10,7 @@ namespace Vezz.Application.Usuarios.AlterarAcessoProfissional;
 public record AlterarAcessoProfissionalCommand(string EmpresaId, string ProfissionalId, bool Ativo);
 
 public class AlterarAcessoProfissionalHandler(
-    IPlataformaContext context, ILogger<AlterarAcessoProfissionalHandler> logger)
+    IPlataformaContext context, ICache cache, ILogger<AlterarAcessoProfissionalHandler> logger)
 {
     public async Task<Result> HandleAsync(AlterarAcessoProfissionalCommand command, CancellationToken ct)
     {
@@ -28,6 +28,7 @@ public class AlterarAcessoProfissionalHandler(
         else usuario.Desativar();
 
         await context.SaveChangesAsync(ct);
+        cache.Remover(ChavesCache.UsuarioAtivo(command.EmpresaId, usuario.UsuarioId));
         logger.LogInformation("Acesso do profissional {UsuarioId} alterado para ativo={Ativo}",
             usuario.UsuarioId, command.Ativo);
         return Result.Ok();
