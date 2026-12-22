@@ -72,10 +72,14 @@ public class CriarAgendamentoHandler(
 }
 
 public record ListarAgendamentosQuery(
-    string EmpresaId, DateTime De, DateTime Ate, string? ProfissionalId, string? ClienteId, int Pagina, int Tamanho);
+    string EmpresaId, DateTime De, DateTime Ate, string? ProfissionalId, string? ClienteId, int Pagina, int Tamanho,
+    StatusAgendamento? Status = null, string? OrdenarPor = null, bool? Decrescente = null);
 
 public class ListarAgendamentosHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura)
 {
+    /// <summary>Campos aceitos em ordenarPor; o primeiro é o padrão (do mais antigo para o mais novo).</summary>
+    public static readonly string[] Campos = ["inicio", "criadoEm"];
+
     public async Task<Pagina<AgendamentoResponse>> HandleAsync(ListarAgendamentosQuery query, CancellationToken ct)
     {
         await using var context = empresas.Para(query.EmpresaId);
@@ -89,13 +93,35 @@ public class ListarAgendamentosHandler(IEmpresaContextFactory empresas, ILeitura
                 : filtro.Where(a => false);
         if (query.ClienteId is { } cliente)
             filtro = filtro.Where(a => a.ClienteId == cliente);
+        if (query.Status is { } status)
+            filtro = filtro.Where(a => a.Status == status);
+
+        var campo = query.OrdenarPor ?? Campos[0];
+        var decrescente = query.Decrescente ?? campo == "criadoEm";
+        var ordenado = campo == "criadoEm"
+            ? decrescente ? filtro.OrderByDescending(a => a.CriadoEm) : filtro.OrderBy(a => a.CriadoEm)
+            : decrescente ? filtro.OrderByDescending(a => a.Inicio) : filtro.OrderBy(a => a.Inicio);
 
         var total = await leitura.ExecutarAsync(token => filtro.LongCountAsync(token), ct);
         var itens = await leitura.ExecutarAsync(
-            token => filtro.OrderBy(a => a.Inicio).ThenBy(a => a.AgendamentoId)
+            token => ordenado.ThenBy(a => a.AgendamentoId)
                 .Skip((query.Pagina - 1) * query.Tamanho).Take(query.Tamanho).ToListAsync(token), ct);
 
         return new(itens.Select(a => a.ParaResponse()).ToList(), query.Pagina, query.Tamanho, total);
+    }
+}
+
+public record AgendamentosEmAbertoResponse(long EmAberto);
+
+/// <summary>Quantos agendamentos da empresa ainda estão marcados: nem concluídos, nem cancelados, nem com falta.</summary>
+public class ObterAgendamentosEmAbertoHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura)
+{
+    public async Task<AgendamentosEmAbertoResponse> HandleAsync(string empresaId, CancellationToken ct)
+    {
+        await using var context = empresas.Para(empresaId);
+        var total = await leitura.ExecutarAsync(
+            token => context.Agendamentos.LongCountAsync(a => a.Status == StatusAgendamento.Marcado, token), ct);
+        return new(total);
     }
 }
 
