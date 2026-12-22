@@ -6,15 +6,19 @@ namespace Vezz.Application.Configuracoes.ObterConfiguracao;
 
 public record ObterConfiguracaoQuery(string EmpresaId);
 
-public class ObterConfiguracaoHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura)
+/// <summary>Lida a cada tela do app e quase nunca alterada; AtualizarConfiguracaoHandler remove a chave.</summary>
+public class ObterConfiguracaoHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura, ICache cache)
 {
-    public async Task<ConfiguracaoResponse> HandleAsync(ObterConfiguracaoQuery query, CancellationToken ct)
-    {
-        await using var context = empresas.Para(query.EmpresaId);
-        var configuracao = await leitura.ExecutarAsync<ConfiguracaoEmpresa?>(
-            async token => await context.Configuracoes.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.ConfiguracaoId == ConfiguracaoEmpresa.IdUnico, token), ct);
+    public static readonly TimeSpan Validade = TimeSpan.FromMinutes(5);
 
-        return (configuracao ?? ConfiguracaoEmpresa.Padrao()).ParaResponse();
-    }
+    public Task<ConfiguracaoResponse> HandleAsync(ObterConfiguracaoQuery query, CancellationToken ct) =>
+        cache.ObterOuCriarAsync(ChavesCache.Configuracao(query.EmpresaId), async token =>
+        {
+            await using var context = empresas.Para(query.EmpresaId);
+            var configuracao = await leitura.ExecutarAsync<ConfiguracaoEmpresa?>(
+                async t => await context.Configuracoes.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.ConfiguracaoId == ConfiguracaoEmpresa.IdUnico, t), token);
+
+            return (configuracao ?? ConfiguracaoEmpresa.Padrao()).ParaResponse();
+        }, Validade, ct);
 }
