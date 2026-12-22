@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Vezz.Application.Abstractions;
 using Vezz.Application.Agendamentos;
+using Vezz.Application.Clientes;
 using Vezz.Application.Common;
 using Vezz.Application.Profissionais;
 using Vezz.Domain.Agenda;
@@ -69,6 +70,7 @@ public class AceitarPedidoHandler(
 
         logger.LogInformation("Pedido {PedidoId} aceito: agendamento {AgendamentoId}",
             pedido.PedidoId, agendamento.AgendamentoId);
-        return agendamento.ParaResponse();
+        var nomes = await context.NomesDeClientesAsync([pedido.ClienteId], ct);
+        return agendamento.ParaResponse(nomes.GetValueOrDefault(pedido.ClienteId));
     }
 }

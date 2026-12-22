@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Vezz.Application.Abstractions;
+using Vezz.Application.Clientes;
 using Vezz.Application.Common;
 using Vezz.Application.Profissionais;
 using Vezz.Domain.Agenda;
@@ -67,7 +68,8 @@ public class CriarAgendamentoHandler(
 
         logger.LogInformation("Agendamento {AgendamentoId} criado na empresa {EmpresaId}",
             resultado.Valor.AgendamentoId, command.EmpresaId);
-        return resultado.Valor.ParaResponse();
+        var nomes = await context.NomesDeClientesAsync([command.ClienteId], ct);
+        return resultado.Valor.ParaResponse(nomes.GetValueOrDefault(command.ClienteId));
     }
 }
 
@@ -107,7 +109,14 @@ public class ListarAgendamentosHandler(IEmpresaContextFactory empresas, ILeitura
             token => ordenado.ThenBy(a => a.AgendamentoId)
                 .Skip((query.Pagina - 1) * query.Tamanho).Take(query.Tamanho).ToListAsync(token), ct);
 
-        return new(itens.Select(a => a.ParaResponse()).ToList(), query.Pagina, query.Tamanho, total);
+        // Os nomes vêm em uma consulta só. Na lista do app do cliente (filtrada por ele) o nome seria o próprio.
+        var nomes = query.ClienteId is null
+            ? await leitura.ExecutarAsync(
+                token => context.NomesDeClientesAsync(itens.Select(a => a.ClienteId), token), ct)
+            : null;
+
+        return new(itens.Select(a => a.ParaResponse(nomes?.GetValueOrDefault(a.ClienteId))).ToList(),
+            query.Pagina, query.Tamanho, total);
     }
 }
 
@@ -138,7 +147,12 @@ public class ObterAgendamentoHandler(IEmpresaContextFactory empresas, ILeituraRe
             async token => await context.Agendamentos.AsNoTracking()
                 .FirstOrDefaultAsync(a => a.AgendamentoId == agendamentoId, token), ct);
 
-        return agendamento is null ? AgendaErros.AgendamentoNaoEncontrado : agendamento.ParaResponse();
+        if (agendamento is null)
+            return AgendaErros.AgendamentoNaoEncontrado;
+
+        var nomes = await leitura.ExecutarAsync(
+            token => context.NomesDeClientesAsync([agendamento.ClienteId], token), ct);
+        return agendamento.ParaResponse(nomes.GetValueOrDefault(agendamento.ClienteId));
     }
 }
 
