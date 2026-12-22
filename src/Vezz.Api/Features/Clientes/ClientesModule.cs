@@ -40,16 +40,17 @@ public class ClientesModule : ICarterModule
 
     private static async Task<Results<Ok<Pagina<ClienteResumoResponse>>, ValidationProblem>> ListarAsync(
         ClaimsPrincipal user, ListarClientesHandler handler, CancellationToken ct,
-        string? telefone = null, int pagina = 1, int tamanho = 20)
+        string? telefone = null, string? nome = null, string? ordenarPor = null, string? direcao = null,
+        int pagina = 1, int tamanho = 20)
     {
-        if (pagina is < 1 or > 100_000 || tamanho is < 1 or > 100)
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["paginacao"] = ["'pagina' vai de 1 a 100000 e 'tamanho' de 1 a 100."]
-            });
+        if (!Paginacao.Valida(pagina, tamanho))
+            return Paginacao.Problema();
+        if (!Ordenacao.Valida(ordenarPor, direcao, ListarClientesHandler.Campos))
+            return Ordenacao.Problema(ListarClientesHandler.Campos);
 
         return TypedResults.Ok(await handler.HandleAsync(
-            new ListarClientesQuery(user.EmpresaId(), telefone, pagina, tamanho), ct));
+            new ListarClientesQuery(user.EmpresaId(), telefone, pagina, tamanho,
+                nome, ordenarPor, Ordenacao.Decrescente(direcao)), ct));
     }
 
     private static async Task<Results<Ok<ClienteResponse>, ProblemHttpResult>> ObterAsync(

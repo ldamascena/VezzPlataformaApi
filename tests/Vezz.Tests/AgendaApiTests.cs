@@ -6,6 +6,7 @@ using Vezz.Api.Features.ContasCliente;
 using Vezz.Api.Features.MinhaEmpresa;
 using Vezz.Application.Abstractions;
 using Vezz.Application.Agendamentos;
+using Vezz.Application.Common;
 using Vezz.Application.Configuracoes;
 using Vezz.Application.Pedidos;
 using Vezz.Application.Profissionais;
@@ -127,6 +128,111 @@ public class AgendaApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             .EnsureSuccessStatusCode();
         var atual = await c.Dono.GetFromJsonAsync<ConfiguracaoResponse>($"{Crm}/configuracoes", ApiFactory.Json);
         Assert.Equal(new SinalDados(true, TipoSinal.Percentual, 30m), atual!.Sinal);
+    }
+
+    private static async Task<AgendamentoResponse> AgendarAsync(Cenario c, DateTimeOffset inicio)
+    {
+        var pedido = await PedirAsync(c, inicio);
+        var aceite = await AceitarAsync(c, pedido.PedidoId);
+        Assert.Equal(HttpStatusCode.OK, aceite.StatusCode);
+        return (await aceite.Content.ReadFromJsonAsync<AgendamentoResponse>(ApiFactory.Json))!;
+    }
+
+    [Fact]
+    public async Task Agendamentos_filtram_por_status_e_contam_os_em_aberto()
+    {
+        var c = await PrepararAsync();
+        var primeiro = await AgendarAsync(c, Amanha);
+        await AgendarAsync(c, Amanha.AddHours(2));
+
+        var antes = await c.Dono.GetFromJsonAsync<AgendamentosEmAbertoResponse>($"{Crm}/agendamentos/em-aberto");
+        Assert.Equal(2, antes!.EmAberto);
+
+        await c.Dono.PostAsync($"{Crm}/agendamentos/{primeiro.AgendamentoId}/cancelar", null);
+
+        var depois = await c.Dono.GetFromJsonAsync<AgendamentosEmAbertoResponse>($"{Crm}/agendamentos/em-aberto");
+        Assert.Equal(1, depois!.EmAberto);
+        var marcados = await c.Dono.GetFromJsonAsync<Pagina<AgendamentoResponse>>(
+            $"{Crm}/agendamentos?status=Marcado", ApiFactory.Json);
+        var cancelados = await c.Dono.GetFromJsonAsync<Pagina<AgendamentoResponse>>(
+            $"{Crm}/agendamentos?status=Cancelado", ApiFactory.Json);
+        Assert.Equal(1, marcados!.Total);
+        Assert.Equal(primeiro.AgendamentoId, cancelados!.Itens.Single().AgendamentoId);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.Dono.GetAsync($"{Crm}/agendamentos?status=Inexistente")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Contagem_em_aberto_exige_login_e_nao_mistura_empresas()
+    {
+        var c = await PrepararAsync();
+        await AgendarAsync(c, Amanha);
+        var (outroDono, _) = await factory.CriarEmpresaAsync();
+
+        var outra = await outroDono.GetFromJsonAsync<AgendamentosEmAbertoResponse>($"{Crm}/agendamentos/em-aberto");
+
+        Assert.Equal(0, outra!.EmAberto);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await factory.CreateClient().GetAsync($"{Crm}/agendamentos/em-aberto")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.Cliente.GetAsync($"{Crm}/agendamentos/em-aberto")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Agendamentos_aceitam_ordenacao_da_lista_fixa_e_recusam_o_resto()
+    {
+        var c = await PrepararAsync();
+        var cedo = await AgendarAsync(c, Amanha);
+        var tarde = await AgendarAsync(c, Amanha.AddHours(3));
+
+        var crescente = await c.Dono.GetFromJsonAsync<Pagina<AgendamentoResponse>>($"{Crm}/agendamentos", ApiFactory.Json);
+        var decrescente = await c.Dono.GetFromJsonAsync<Pagina<AgendamentoResponse>>(
+            $"{Crm}/agendamentos?ordenarPor=inicio&direcao=desc", ApiFactory.Json);
+
+        Assert.Equal([cedo.AgendamentoId, tarde.AgendamentoId], crescente!.Itens.Select(a => a.AgendamentoId));
+        Assert.Equal([tarde.AgendamentoId, cedo.AgendamentoId], decrescente!.Itens.Select(a => a.AgendamentoId));
+        foreach (var invalido in new[] { "ordenarPor=preco", "ordenarPor=inicio;drop", "direcao=cima" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await c.Dono.GetAsync($"{Crm}/agendamentos?{invalido}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Pedidos_filtram_por_periodo_e_ordenam_pelo_horario_pedido()
+    {
+        var c = await PrepararAsync();
+        var hoje = await PedirAsync(c, Amanha);
+        var depois = await PedirAsync(c, Amanha.AddDays(2));
+        var corte = Uri.EscapeDataString(Amanha.AddDays(1).ToString("O"));
+
+        var recentes = await c.Dono.GetFromJsonAsync<Pagina<PedidoResponse>>(
+            $"{Crm}/pedidos?de={corte}", ApiFactory.Json);
+        var anteriores = await c.Dono.GetFromJsonAsync<Pagina<PedidoResponse>>(
+            $"{Crm}/pedidos?ate={corte}", ApiFactory.Json);
+        var porHorario = await c.Dono.GetFromJsonAsync<Pagina<PedidoResponse>>(
+            $"{Crm}/pedidos?ordenarPor=inicioDesejado&direcao=desc", ApiFactory.Json);
+
+        Assert.Equal(depois.PedidoId, recentes!.Itens.Single().PedidoId);
+        Assert.Equal(hoje.PedidoId, anteriores!.Itens.Single().PedidoId);
+        Assert.Equal(depois.PedidoId, porHorario!.Itens.First().PedidoId);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await c.Dono.GetAsync($"{Crm}/pedidos?de={corte}&ate={corte}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.Dono.GetAsync($"{Crm}/pedidos?ordenarPor=status")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Clientes_filtram_por_parte_do_nome_e_ordenam()
+    {
+        var (dono, _) = await factory.CriarEmpresaAsync();
+        foreach (var nome in new[] { "Maria Souza", "Joao Silva", "Zeca Souza" })
+            (await dono.PostAsJsonAsync($"{Crm}/clientes",
+                new Vezz.Api.Features.Clientes.ClienteRequest(nome, "119" + Random.Shared.Next(10_000_000, 99_999_999))))
+                .EnsureSuccessStatusCode();
+
+        var souza = await dono.GetFromJsonAsync<Pagina<Vezz.Application.Clientes.ClienteResumoResponse>>(
+            $"{Crm}/clientes?nome=SOUZA&ordenarPor=nome&direcao=desc");
+        var curinga = await dono.GetFromJsonAsync<Pagina<Vezz.Application.Clientes.ClienteResumoResponse>>(
+            $"{Crm}/clientes?nome=%25");
+
+        Assert.Equal(["Zeca Souza", "Maria Souza"], souza!.Itens.Select(x => x.Nome));
+        Assert.Empty(curinga!.Itens);
+        Assert.Equal(HttpStatusCode.BadRequest, (await dono.GetAsync($"{Crm}/clientes?ordenarPor=telefone")).StatusCode);
     }
 
     [Fact]

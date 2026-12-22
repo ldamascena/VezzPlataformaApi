@@ -16,6 +16,9 @@ public class AgendamentosModule : ICarterModule
 
         group.MapPost("/", CriarAsync).Validar<CriarAgendamentoRequest>();
         group.MapGet("/", ListarAsync);
+        group.MapGet("/em-aberto",
+            async (ClaimsPrincipal user, ObterAgendamentosEmAbertoHandler handler, CancellationToken ct) =>
+                TypedResults.Ok(await handler.HandleAsync(user.EmpresaId(), ct)));
         group.MapGet("/{agendamentoId}", ObterAsync).WithName("ObterAgendamento");
         MapEncerramento(group, "concluir", StatusAgendamento.Concluido);
         MapEncerramento(group, "cancelar", StatusAgendamento.Cancelado);
@@ -44,10 +47,13 @@ public class AgendamentosModule : ICarterModule
     private static async Task<Results<Ok<Pagina<AgendamentoResponse>>, ValidationProblem>> ListarAsync(
         ClaimsPrincipal user, ListarAgendamentosHandler handler, CancellationToken ct,
         DateTimeOffset? de = null, DateTimeOffset? ate = null, string? profissionalId = null,
+        StatusAgendamento? status = null, string? ordenarPor = null, string? direcao = null,
         int pagina = 1, int tamanho = 50)
     {
         if (!Paginacao.Valida(pagina, tamanho))
             return Paginacao.Problema();
+        if (!Ordenacao.Valida(ordenarPor, direcao, ListarAgendamentosHandler.Campos))
+            return Ordenacao.Problema(ListarAgendamentosHandler.Campos);
 
         // Sem período informado: de ontem até 31 dias à frente.
         var inicio = de?.UtcDateTime ?? DateTime.UtcNow.AddDays(-1);
@@ -60,7 +66,8 @@ public class AgendamentosModule : ICarterModule
             });
 
         return TypedResults.Ok(await handler.HandleAsync(new ListarAgendamentosQuery(
-            user.EmpresaId(), inicio, fim, profissionalId, null, pagina, tamanho), ct));
+            user.EmpresaId(), inicio, fim, profissionalId, null, pagina, tamanho,
+            status, ordenarPor, Ordenacao.Decrescente(direcao)), ct));
     }
 
     private static async Task<Results<Ok<AgendamentoResponse>, ProblemHttpResult>> ObterAsync(
