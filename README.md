@@ -12,7 +12,7 @@ API no Render e PostgreSQL no Neon, nos planos gratuitos. Use somente dados fict
 2. No [Render](https://render.com), use **New > Blueprint** com este repositório e preencha a conexão, o e-mail e uma senha nova para o Admin. O [render.yaml](render.yaml) traz o resto.
 3. A tela de testes fica em `https://<endereço-do-serviço>/scalar`.
 
-O deploy não é automático: depois de publicar uma versão, use **Manual Deploy** no painel. Após 15 minutos sem uso a API dorme, e a primeira chamada demora cerca de um minuto.
+O deploy é automático: cada release publicado na `main` dispara um deploy no Render (`autoDeployTrigger: commit` no `render.yaml`). Se o serviço tiver sido criado à mão, confira em *Settings → Build & Deploy → Auto-Deploy* se está em **On Commit**. A API aplica as migrações ao subir, então o banco do Neon também é atualizado. Após 15 minutos sem uso a API dorme, e a primeira chamada demora cerca de um minuto.
 
 Quem for testar recebe um usuário de demonstração, nunca o Admin.
 
