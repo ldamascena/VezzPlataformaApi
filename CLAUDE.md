@@ -38,6 +38,7 @@ Sistema de pedidos e agendamentos para estabelecimentos em geral. Backend em Min
 - Entidades herdam `Entidade` (`CriadoEm`, `CriadoPor`, `AtualizadoEm`, `AtualizadoPor`, `ExcluidoEm`), com setters privados.
 - Banco: tabelas no plural e colunas em snake_case, mapeadas em `PlataformaDbContext` e `EmpresaDbContext`; sem atributos no Domain. Mudou o mapeamento, gere uma migração.
 - Chave com nome próprio (`clienteId`, `pedidoId`...): texto no Domain, `uuid` (v7) no banco. Configure com `Entidade(...)` e `ComoUuid()`. `Chave` é só para código genérico.
+- Agendamento avulso (`POST /minha-empresa/agendamentos`): o dono informa o profissional; o `Profissional` só agenda para si (omitir o id assume o dele; outro id → 403). `pedidoId == null` indica agendamento de balcão.
 - Agenda: horários em UTC, em múltiplos de 5 minutos. A sobreposição é impedida por restrição de exclusão no banco; `pedido_id` é único.
 - Consultas já ignoram excluídos (filtro global); quem precisa deles usa `IgnoreQueryFilters()`. Leitura sem alteração usa `AsNoTracking()`. A auditoria é preenchida no `SaveChangesAsync`.
 - Excluir é lógico: `entidade.Excluir()` seguido de `SaveChangesAsync`. Nunca `Remove`.
