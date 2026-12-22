@@ -18,7 +18,17 @@ using Vezz.Api.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSerilog(config => config.ReadFrom.Configuration(builder.Configuration));
+// JSON (uma linha por evento) fora do desenvolvimento, para o agregador de logs; Logs:Json força um ou outro.
+var logsEmJson = builder.Configuration.GetValue("Logs:Json", !builder.Environment.IsDevelopment());
+builder.Services.AddSerilog(config =>
+{
+    config.ReadFrom.Configuration(builder.Configuration);
+    if (logsEmJson)
+        config.WriteTo.Console(new Serilog.Formatting.Compact.RenderedCompactJsonFormatter());
+    else
+        config.WriteTo.Console(
+            outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {Message:lj}{NewLine}{Exception}");
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
 
@@ -68,11 +78,28 @@ var app = builder.Build();
 // Primeiro, para o limite de requisições e os logs verem o IP real.
 app.UseProxyConfiavel();
 app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(opcoes =>
+{
+    // Falha do cliente (401, 403, 409...) é aviso, e erro do servidor é erro; 404 segue como informação.
+    opcoes.GetLevel = (http, _, ex) => ex is not null || http.Response.StatusCode >= 500
+        ? Serilog.Events.LogEventLevel.Error
+        : http.Response.StatusCode is >= 400 and not 404
+            ? Serilog.Events.LogEventLevel.Warning
+            : Serilog.Events.LogEventLevel.Information;
+    // Este log sai antes da autenticação; a identidade entra aqui, já preenchida no fim da requisição.
+    opcoes.EnrichDiagnosticContext = (diagnostico, http) =>
+    {
+        var (empresaId, usuarioId, perfil) = ContextoLogMiddleware.Identidade(http);
+        diagnostico.Set("EmpresaId", empresaId);
+        diagnostico.Set("UsuarioId", usuarioId);
+        diagnostico.Set("Perfil", perfil);
+    };
+});
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
+app.UseMiddleware<ContextoLogMiddleware>();
 app.UseRateLimiter();
 app.UseAuthorization();
 
