@@ -6,10 +6,15 @@ using Vezz.Domain.Common;
 
 namespace Vezz.Application.Pedidos;
 
-public record ListarPedidosQuery(string EmpresaId, StatusPedido? Status, string? ClienteId, int Pagina, int Tamanho);
+public record ListarPedidosQuery(
+    string EmpresaId, StatusPedido? Status, string? ClienteId, int Pagina, int Tamanho,
+    DateTime? De = null, DateTime? Ate = null, string? OrdenarPor = null, bool? Decrescente = null);
 
 public class ListarPedidosHandler(IEmpresaContextFactory empresas, ILeituraResiliente leitura)
 {
+    /// <summary>Campos aceitos em ordenarPor; o primeiro é o padrão (do mais novo para o mais antigo).</summary>
+    public static readonly string[] Campos = ["criadoEm", "inicioDesejado"];
+
     public async Task<Pagina<PedidoResponse>> HandleAsync(ListarPedidosQuery query, CancellationToken ct)
     {
         await using var context = empresas.Para(query.EmpresaId);
@@ -18,10 +23,21 @@ public class ListarPedidosHandler(IEmpresaContextFactory empresas, ILeituraResil
             filtro = filtro.Where(p => p.Status == status);
         if (query.ClienteId is { } cliente)
             filtro = filtro.Where(p => p.ClienteId == cliente);
+        // O período vale para o horário que o cliente pediu.
+        if (query.De is { } de)
+            filtro = filtro.Where(p => p.InicioDesejado >= de);
+        if (query.Ate is { } ate)
+            filtro = filtro.Where(p => p.InicioDesejado < ate);
+
+        var campo = query.OrdenarPor ?? Campos[0];
+        var decrescente = query.Decrescente ?? campo == Campos[0];
+        var ordenado = campo == "inicioDesejado"
+            ? decrescente ? filtro.OrderByDescending(p => p.InicioDesejado) : filtro.OrderBy(p => p.InicioDesejado)
+            : decrescente ? filtro.OrderByDescending(p => p.CriadoEm) : filtro.OrderBy(p => p.CriadoEm);
 
         var total = await leitura.ExecutarAsync(token => filtro.LongCountAsync(token), ct);
         var itens = await leitura.ExecutarAsync(
-            token => filtro.OrderByDescending(p => p.CriadoEm).ThenBy(p => p.PedidoId)
+            token => ordenado.ThenBy(p => p.PedidoId)
                 .Skip((query.Pagina - 1) * query.Tamanho).Take(query.Tamanho).ToListAsync(token), ct);
 
         return new(itens.Select(p => p.ParaResponse()).ToList(), query.Pagina, query.Tamanho, total);

@@ -27,13 +27,22 @@ public class PedidosModule : ICarterModule
 
     private static async Task<Results<Ok<Pagina<PedidoResponse>>, ValidationProblem>> ListarAsync(
         ClaimsPrincipal user, ListarPedidosHandler handler, CancellationToken ct,
-        StatusPedido? status = null, int pagina = 1, int tamanho = 20)
+        StatusPedido? status = null, DateTimeOffset? de = null, DateTimeOffset? ate = null,
+        string? ordenarPor = null, string? direcao = null, int pagina = 1, int tamanho = 20)
     {
         if (!Paginacao.Valida(pagina, tamanho))
             return Paginacao.Problema();
+        if (!Ordenacao.Valida(ordenarPor, direcao, ListarPedidosHandler.Campos))
+            return Ordenacao.Problema(ListarPedidosHandler.Campos);
+        if (de is { } inicio && ate is { } fim && fim <= inicio)
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["periodo"] = ["'ate' deve ser depois de 'de'."]
+            });
 
         return TypedResults.Ok(await handler.HandleAsync(
-            new ListarPedidosQuery(user.EmpresaId(), status, null, pagina, tamanho), ct));
+            new ListarPedidosQuery(user.EmpresaId(), status, null, pagina, tamanho,
+                de?.UtcDateTime, ate?.UtcDateTime, ordenarPor, Ordenacao.Decrescente(direcao)), ct));
     }
 
     private static async Task<Results<Ok<PedidoResponse>, ProblemHttpResult>> ObterAsync(

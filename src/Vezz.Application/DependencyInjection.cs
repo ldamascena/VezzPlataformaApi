@@ -64,6 +64,7 @@ public static class DependencyInjection
         .AddScoped<CriarAgendamentoHandler>()
         .AddScoped<ListarAgendamentosHandler>()
         .AddScoped<ObterAgendamentoHandler>()
+        .AddScoped<ObterAgendamentosEmAbertoHandler>()
         .AddScoped<EncerrarAgendamentoHandler>()
         .AddScoped<SolicitarPedidoHandler>()
         .AddScoped<AceitarPedidoHandler>()

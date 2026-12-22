@@ -13,6 +13,22 @@ public static class RotasEmpresa
     }
 }
 
+/// <summary>Ordenação pedida pelo cliente da API: só campos de uma lista fixa, nunca texto livre.</summary>
+public static class Ordenacao
+{
+    public static bool Valida(string? ordenarPor, string? direcao, string[] campos) =>
+        (ordenarPor is null || campos.Contains(ordenarPor)) && direcao is null or "asc" or "desc";
+
+    /// <summary>Nulo quando não foi pedida: cada listagem tem a direção padrão do seu campo.</summary>
+    public static bool? Decrescente(string? direcao) => direcao switch { "desc" => true, "asc" => false, _ => null };
+
+    public static Microsoft.AspNetCore.Http.HttpResults.ValidationProblem Problema(string[] campos) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["ordenacao"] = [$"'ordenarPor' aceita: {string.Join(", ", campos)}. 'direcao' aceita 'asc' ou 'desc'."]
+        });
+}
+
 public static class Paginacao
 {
     public static bool Valida(int pagina, int tamanho) => pagina is >= 1 and <= 100_000 && tamanho is >= 1 and <= 100;
