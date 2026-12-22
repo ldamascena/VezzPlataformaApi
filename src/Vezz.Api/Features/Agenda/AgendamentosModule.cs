@@ -5,6 +5,7 @@ using Vezz.Api.Common;
 using Vezz.Application.Agendamentos;
 using Vezz.Application.Common;
 using Vezz.Domain.Agenda;
+using Vezz.Domain.Usuarios;
 
 namespace Vezz.Api.Features.Agenda;
 
@@ -37,7 +38,8 @@ public class AgendamentosModule : ICarterModule
         CriarAgendamentoRequest request, ClaimsPrincipal user,
         CriarAgendamentoHandler handler, CancellationToken ct)
     {
-        var resultado = await handler.HandleAsync(request.ParaCommand(user.EmpresaId()), ct);
+        var resultado = await handler.HandleAsync(
+            request.ParaCommand(user.EmpresaId(), user.IsInRole(Perfis.Profissional) ? user.UsuarioId() : null), ct);
         return resultado.Sucesso
             ? TypedResults.CreatedAtRoute(resultado.Valor, "ObterAgendamento",
                 new { agendamentoId = resultado.Valor.AgendamentoId })

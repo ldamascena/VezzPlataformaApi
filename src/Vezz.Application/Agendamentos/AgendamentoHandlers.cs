@@ -10,8 +10,11 @@ using Vezz.Domain.Servicos;
 
 namespace Vezz.Application.Agendamentos;
 
+/// <param name="ProfissionalId">Obrigatório para o dono; o profissional pode omitir (assume a si mesmo).</param>
+/// <param name="SoParaUsuarioId">Preenchido quando quem cria é um Profissional: só pode agendar para si.</param>
 public record CriarAgendamentoCommand(
-    string EmpresaId, string ClienteId, string ProfissionalId, string ServicoId, DateTime Inicio);
+    string EmpresaId, string ClienteId, string? ProfissionalId, string ServicoId, DateTime Inicio,
+    string? SoParaUsuarioId = null);
 
 /// <summary>Agendamento direto pelo salão.</summary>
 public class CriarAgendamentoHandler(
@@ -20,6 +23,16 @@ public class CriarAgendamentoHandler(
 {
     public async Task<Result<AgendamentoResponse>> HandleAsync(CriarAgendamentoCommand command, CancellationToken ct)
     {
+        var profissionalId = command.ProfissionalId;
+        if (command.SoParaUsuarioId is { } proprio)
+        {
+            if (profissionalId is not null && profissionalId != proprio)
+                return AgendaErros.ProfissionalSoParaSi;
+            profissionalId = proprio;
+        }
+        if (string.IsNullOrWhiteSpace(profissionalId))
+            return AgendaErros.ProfissionalInvalido;
+
         await using var context = empresas.Para(command.EmpresaId);
 
         if (!Guid.TryParse(command.ClienteId, out _)
@@ -33,10 +46,10 @@ public class CriarAgendamentoHandler(
         if (servico is null)
             return ServicoErros.NaoEncontrado;
 
-        if (!await profissionais.ExisteAsync(command.EmpresaId, command.ProfissionalId, ct))
+        if (!await profissionais.ExisteAsync(command.EmpresaId, profissionalId, ct))
             return AgendaErros.ProfissionalInvalido;
 
-        var resultado = Agendamento.Criar(command.ClienteId, command.ProfissionalId, servico.ServicoId,
+        var resultado = Agendamento.Criar(command.ClienteId, profissionalId, servico.ServicoId,
             servico.Nome, servico.Preco, servico.DuracaoMinutos, command.Inicio);
         if (!resultado.Sucesso)
             return resultado.Erro!;
