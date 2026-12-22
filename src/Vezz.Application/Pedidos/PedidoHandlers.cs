@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Vezz.Application.Abstractions;
+using Vezz.Application.Clientes;
 using Vezz.Application.Common;
 using Vezz.Domain.Agenda;
 using Vezz.Domain.Common;
@@ -40,7 +41,14 @@ public class ListarPedidosHandler(IEmpresaContextFactory empresas, ILeituraResil
             token => ordenado.ThenBy(p => p.PedidoId)
                 .Skip((query.Pagina - 1) * query.Tamanho).Take(query.Tamanho).ToListAsync(token), ct);
 
-        return new(itens.Select(p => p.ParaResponse()).ToList(), query.Pagina, query.Tamanho, total);
+        // Os nomes vêm em uma consulta só. Na lista do app do cliente (filtrada por ele) o nome seria o próprio.
+        var nomes = query.ClienteId is null
+            ? await leitura.ExecutarAsync(
+                token => context.NomesDeClientesAsync(itens.Select(p => p.ClienteId), token), ct)
+            : null;
+
+        return new(itens.Select(p => p.ParaResponse(nomes?.GetValueOrDefault(p.ClienteId))).ToList(),
+            query.Pagina, query.Tamanho, total);
     }
 }
 
@@ -56,7 +64,11 @@ public class ObterPedidoHandler(IEmpresaContextFactory empresas, ILeituraResilie
             async token => await context.Pedidos.AsNoTracking()
                 .FirstOrDefaultAsync(p => p.PedidoId == pedidoId, token), ct);
 
-        return pedido is null ? AgendaErros.PedidoNaoEncontrado : pedido.ParaResponse();
+        if (pedido is null)
+            return AgendaErros.PedidoNaoEncontrado;
+
+        var nomes = await leitura.ExecutarAsync(token => context.NomesDeClientesAsync([pedido.ClienteId], token), ct);
+        return pedido.ParaResponse(nomes.GetValueOrDefault(pedido.ClienteId));
     }
 }
 
