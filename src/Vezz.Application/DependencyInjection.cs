@@ -33,6 +33,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services) => services
         .AddScoped<LoginHandler>()
+        .AddScoped<Idempotencia.IdempotenciaServico>()
         .AddScoped<CriarEmpresaHandler>()
         .AddScoped<ObterEmpresaHandler>()
         .AddScoped<ListarEmpresasHandler>()

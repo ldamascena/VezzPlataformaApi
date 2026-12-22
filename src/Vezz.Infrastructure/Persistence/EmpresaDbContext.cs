@@ -3,6 +3,7 @@ using Vezz.Application.Abstractions;
 using Vezz.Domain.Agenda;
 using Vezz.Domain.Clientes;
 using Vezz.Domain.Configuracoes;
+using Vezz.Domain.Idempotencia;
 using Vezz.Domain.Servicos;
 
 namespace Vezz.Infrastructure.Persistence;
@@ -15,6 +16,7 @@ public class EmpresaDbContext(DbContextOptions<EmpresaDbContext> options, IUsuar
     public DbSet<Servico> Servicos => Set<Servico>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
+    public DbSet<RegistroIdempotencia> Idempotencias => Set<RegistroIdempotencia>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -42,6 +44,21 @@ public class EmpresaDbContext(DbContextOptions<EmpresaDbContext> options, IUsuar
             b.Property(c => c.ContaClienteId).ComoUuid();
             b.HasIndex(c => c.Telefone);
             b.HasIndex(c => c.Nome);
+        });
+
+        model.Entity<RegistroIdempotencia>(b =>
+        {
+            b.Entidade("idempotencias", nameof(RegistroIdempotencia.RegistroIdempotenciaId));
+            b.Property(r => r.UsuarioId).ComoUuid();
+            b.Property(r => r.ChaveCliente).HasMaxLength(64);
+            b.Property(r => r.Impressao).HasMaxLength(64);
+            b.Property(r => r.Estado);
+            b.Property(r => r.IniciadoEm);
+            b.Property(r => r.ExpiraEm);
+            b.Property(r => r.StatusCode);
+            b.Property(r => r.Corpo);
+            // Inclui excluídos e expirados: a chave volta a valer reaproveitando o mesmo registro.
+            b.HasIndex(r => new { r.UsuarioId, r.ChaveCliente }).IsUnique();
         });
 
         model.Entity<Servico>(b =>
