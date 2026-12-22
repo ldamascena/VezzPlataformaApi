@@ -7,8 +7,8 @@ services:
     plan: free
     region: virginia
     branch: main
-    # O deploy é manual, pelo painel.
-    autoDeployTrigger: "off"
+    # Cada merge na main (release ou hotfix) dispara o deploy sozinho.
+    autoDeployTrigger: commit
     # Não consulta o banco, para o Neon poder dormir.
     healthCheckPath: /health/live
     envVars:
