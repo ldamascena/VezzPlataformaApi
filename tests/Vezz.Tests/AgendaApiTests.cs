@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Vezz.Api.Features.Agenda;
+using Vezz.Api.Features.Clientes;
 using Vezz.Api.Features.ContasCliente;
 using Vezz.Api.Features.MinhaEmpresa;
 using Vezz.Application.Abstractions;
 using Vezz.Application.Agendamentos;
+using Vezz.Application.Clientes;
 using Vezz.Application.Configuracoes;
 using Vezz.Application.Pedidos;
 using Vezz.Application.Profissionais;
@@ -139,5 +141,82 @@ public class AgendaApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await outroDono.GetAsync($"{Crm}/pedidos/{pedido.PedidoId}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private record Balcao(
+        HttpClient Dono, HttpClient Profissional, string ProfissionalId, string DonoId, string ServicoId, string ClienteId);
+
+    /// <summary>Empresa com dono, um profissional já autenticado, um serviço e um cliente.</summary>
+    private async Task<Balcao> PrepararBalcaoAsync()
+    {
+        var (dono, _) = await factory.CriarEmpresaAsync();
+        var criacaoServico = await dono.PostAsJsonAsync($"{Crm}/servicos",
+            new ServicoRequest("Corte", Segmento.Barbearia, 40m, 30), ApiFactory.Json);
+        var servico = (await criacaoServico.Content.ReadFromJsonAsync<ServicoResponse>(ApiFactory.Json))!;
+
+        var email = $"{Guid.NewGuid():N}@teste.local";
+        (await dono.PostAsJsonAsync($"{Crm}/profissionais", new CadastrarProfissionalRequest("Joao", email, ApiFactory.Senha)))
+            .EnsureSuccessStatusCode();
+        var profissionais = (await dono.GetFromJsonAsync<List<ProfissionalResponse>>($"{Crm}/profissionais"))!;
+        var joao = profissionais.Single(p => p.Nome == "Joao");
+        var donoId = profissionais.Single(p => p.Nome != "Joao").ProfissionalId;
+
+        var telefone = "119" + Random.Shared.Next(10_000_000, 99_999_999);
+        var criacaoCliente = await dono.PostAsJsonAsync($"{Crm}/clientes", new ClienteRequest("Ana", telefone));
+        var cliente = (await criacaoCliente.Content.ReadFromJsonAsync<ClienteResponse>())!;
+
+        return new(dono, await factory.EntrarAsync(email), joao.ProfissionalId, donoId, servico.ServicoId, cliente.ClienteId);
+    }
+
+    private static CriarAgendamentoRequest Avulso(Balcao c, string? profissionalId, DateTimeOffset inicio) =>
+        new(c.ClienteId, profissionalId, c.ServicoId, inicio);
+
+    [Fact]
+    public async Task Profissional_cria_agendamento_na_propria_agenda_com_ou_sem_informar_o_id()
+    {
+        var c = await PrepararBalcaoAsync();
+
+        var semId = await c.Profissional.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, null, Amanha));
+        var comId = await c.Profissional.PostAsJsonAsync(
+            $"{Crm}/agendamentos", Avulso(c, c.ProfissionalId, Amanha.AddHours(2)));
+
+        Assert.Equal(HttpStatusCode.Created, semId.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, comId.StatusCode);
+        var criado = (await semId.Content.ReadFromJsonAsync<AgendamentoResponse>(ApiFactory.Json))!;
+        Assert.Equal(c.ProfissionalId, criado.ProfissionalId);
+        Assert.Null(criado.PedidoId);
+    }
+
+    [Fact]
+    public async Task Profissional_nao_cria_agendamento_para_outro_profissional()
+    {
+        var c = await PrepararBalcaoAsync();
+
+        var response = await c.Profissional.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, c.DonoId, Amanha));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Dono_cria_agendamento_para_qualquer_profissional_e_precisa_informar_qual()
+    {
+        var c = await PrepararBalcaoAsync();
+
+        var paraJoao = await c.Dono.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, c.ProfissionalId, Amanha));
+        var semProfissional = await c.Dono.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, null, Amanha.AddHours(3)));
+
+        Assert.Equal(HttpStatusCode.Created, paraJoao.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, semProfissional.StatusCode);
+    }
+
+    [Fact]
+    public async Task Agendamento_avulso_em_horario_ocupado_retorna_409()
+    {
+        var c = await PrepararBalcaoAsync();
+        (await c.Profissional.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, null, Amanha))).EnsureSuccessStatusCode();
+
+        var repetido = await c.Dono.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, c.ProfissionalId, Amanha));
+
+        Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
     }
 }

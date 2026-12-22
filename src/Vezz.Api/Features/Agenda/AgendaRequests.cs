@@ -12,7 +12,7 @@ public record ServicoRequest(
     string Nome, Segmento Segmento, decimal? Preco, int DuracaoMinutos, string? Descricao = null, bool? Ativo = null);
 
 public record CriarAgendamentoRequest(
-    string ClienteId, string ProfissionalId, string ServicoId,
+    string ClienteId, string? ProfissionalId, string ServicoId,
     [property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset Inicio);
 
 public record SolicitarPedidoRequest(
@@ -27,8 +27,9 @@ public static class AgendaRequestMappings
     public static DadosServico ParaDados(this ServicoRequest r) =>
         new(r.Nome, r.Descricao, r.Segmento, r.Preco!.Value, r.DuracaoMinutos);
 
-    public static CriarAgendamentoCommand ParaCommand(this CriarAgendamentoRequest r, string empresaId) =>
-        new(empresaId, r.ClienteId, r.ProfissionalId, r.ServicoId, r.Inicio.UtcDateTime);
+    public static CriarAgendamentoCommand ParaCommand(
+        this CriarAgendamentoRequest r, string empresaId, string? soParaUsuarioId = null) =>
+        new(empresaId, r.ClienteId, r.ProfissionalId, r.ServicoId, r.Inicio.UtcDateTime, soParaUsuarioId);
 
     public static SolicitarPedidoCommand ParaCommand(
         this SolicitarPedidoRequest r, string contaId, string empresaId) =>
@@ -61,7 +62,6 @@ public class CriarAgendamentoValidador : IValidador<CriarAgendamentoRequest>
     public IEnumerable<(string Campo, string Mensagem)> Validar(CriarAgendamentoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.ClienteId)) yield return ("ClienteId", "Campo obrigatório.");
-        if (string.IsNullOrWhiteSpace(request.ProfissionalId)) yield return ("ProfissionalId", "Campo obrigatório.");
         if (string.IsNullOrWhiteSpace(request.ServicoId)) yield return ("ServicoId", "Campo obrigatório.");
         if (request.Inicio == default) yield return ("Inicio", "Campo obrigatório.");
     }

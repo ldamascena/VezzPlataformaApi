@@ -20,6 +20,9 @@ public static class AgendaErros
     public static readonly Erro MuitosPendentes = new(TipoErro.Conflito,
         "Aguarde o estabelecimento responder os pedidos pendentes.");
 
+    public static readonly Erro ProfissionalSoParaSi = new(TipoErro.Proibido,
+        "O profissional só pode criar agendamentos na própria agenda.");
+
     public static readonly Erro OnlineDesativado = new(TipoErro.Proibido,
         "Este estabelecimento não aceita agendamento pelo aplicativo.");
 }
