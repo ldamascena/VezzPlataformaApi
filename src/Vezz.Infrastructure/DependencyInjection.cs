@@ -27,6 +27,9 @@ public static class DependencyInjection
         services.AddResiliencePipeline(LeituraResiliente.Pipeline, LeituraResiliente.Configurar);
         services.AddSingleton<ILeituraResiliente, LeituraResiliente>();
 
+        services.AddMemoryCache();
+        services.AddSingleton<ICache, Caching.CacheEmMemoria>();
+
         services.AddSingleton<ISenhaHasher, SenhaHasher>();
         services.AddSingleton<ITokenService, TokenService>();
 

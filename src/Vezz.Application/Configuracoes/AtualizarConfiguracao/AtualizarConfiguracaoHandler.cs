@@ -9,7 +9,7 @@ public record AtualizarConfiguracaoCommand(
     string EmpresaId, bool EmiteNotaFiscal, bool AceitaAgendamentoOnline, SinalDados? Sinal,
     AgendamentoDados? Agendamento, CancelamentoDados? Cancelamento, IReadOnlyList<HorarioDados>? Horarios);
 
-public class AtualizarConfiguracaoHandler(IEmpresaContextFactory empresas)
+public class AtualizarConfiguracaoHandler(IEmpresaContextFactory empresas, ICache cache)
 {
     public async Task<Result> HandleAsync(AtualizarConfiguracaoCommand command, CancellationToken ct)
     {
@@ -28,6 +28,7 @@ public class AtualizarConfiguracaoHandler(IEmpresaContextFactory empresas)
         if (nova)
             context.Configuracoes.Add(configuracao);
         await context.SaveChangesAsync(ct);
+        cache.Remover(ChavesCache.Configuracao(command.EmpresaId));
         return resultado;
     }
 }
