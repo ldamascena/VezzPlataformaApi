@@ -21,7 +21,7 @@ public class AppAgendaModule : ICarterModule
 
         group.MapGet("/servicos", ServicosAsync);
         group.MapGet("/profissionais", ProfissionaisAsync);
-        group.MapPost("/pedidos", SolicitarAsync).Validar<SolicitarPedidoRequest>();
+        group.MapPost("/pedidos", SolicitarAsync).Validar<SolicitarPedidoRequest>().RequireIdempotencia();
         group.MapGet("/pedidos", PedidosAsync);
         group.MapPost("/pedidos/{pedidoId}/cancelar", CancelarAsync);
         group.MapGet("/agendamentos", AgendamentosAsync);

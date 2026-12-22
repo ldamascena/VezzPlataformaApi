@@ -3,6 +3,7 @@ using Vezz.Domain.Agenda;
 using Vezz.Domain.Clientes;
 using Vezz.Domain.Configuracoes;
 using Vezz.Domain.Empresas;
+using Vezz.Domain.Idempotencia;
 using Vezz.Domain.Servicos;
 
 namespace Vezz.Application.Abstractions;
@@ -15,6 +16,7 @@ public interface IEmpresaContext : IAsyncDisposable
     DbSet<Servico> Servicos { get; }
     DbSet<Pedido> Pedidos { get; }
     DbSet<Agendamento> Agendamentos { get; }
+    DbSet<RegistroIdempotencia> Idempotencias { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
