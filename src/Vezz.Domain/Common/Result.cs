@@ -2,7 +2,7 @@ namespace Vezz.Domain.Common;
 
 public enum TipoErro { Validacao, NaoEncontrado, Conflito, NaoAutorizado, Proibido }
 
-public record Erro(TipoErro Tipo, string Mensagem);
+public record Erro(TipoErro Tipo, string Mensagem, IReadOnlyDictionary<string, object?>? Extensoes = null);
 
 public class Result
 {

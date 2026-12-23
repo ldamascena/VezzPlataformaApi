@@ -15,11 +15,20 @@ public static class AgendaErros
         "Informe um profissional ativo desta empresa.");
     public static readonly Erro ObservacaoLonga = new(TipoErro.Validacao, "O texto tem no máximo 500 caracteres.");
 
+    public static readonly Erro EncaixeNaoEncontrado = new(TipoErro.NaoEncontrado, "Encaixe não encontrado.");
+
     public static readonly Erro HorarioOcupado = new(TipoErro.Conflito, "O profissional já tem esse horário ocupado.");
     public static readonly Erro StatusNaoPermite = new(TipoErro.Conflito, "A situação atual não permite essa ação.");
     public static readonly Erro MuitosPendentes = new(TipoErro.Conflito,
         "Aguarde o estabelecimento responder os pedidos pendentes.");
 
+    public static readonly Erro HorarioLivre = new(TipoErro.Conflito,
+        "O horário está livre: faça o pedido normalmente, sem entrar na lista de espera.");
+    public static readonly Erro MuitosEncaixes = new(TipoErro.Conflito,
+        "Você já está em muitas listas de espera. Aguarde o estabelecimento responder.");
+
+    public static readonly Erro EncaixeDesativado = new(TipoErro.Proibido,
+        "Este estabelecimento não aceita encaixe.");
     public static readonly Erro ProfissionalSoParaSi = new(TipoErro.Proibido,
         "O profissional só pode criar agendamentos na própria agenda.");
 
