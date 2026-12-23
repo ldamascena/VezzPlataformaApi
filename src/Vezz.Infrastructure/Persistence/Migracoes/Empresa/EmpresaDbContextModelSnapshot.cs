@@ -30,6 +30,14 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Empresa
                         .HasColumnType("uuid")
                         .HasColumnName("agendamento_id");
 
+                    b.Property<DateTime?>("AtrasoAvisadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atraso_avisado_em");
+
+                    b.Property<int?>("AtrasoMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("atraso_minutos");
+
                     b.Property<DateTime?>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");

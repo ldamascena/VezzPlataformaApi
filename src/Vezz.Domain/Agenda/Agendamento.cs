@@ -24,6 +24,10 @@ public class Agendamento : Entidade
     public DateTime Fim { get; private set; }
     public StatusAgendamento Status { get; private set; }
 
+    // Aviso do cliente de que vai chegar depois do horário (só informativo para o salão).
+    public int? AtrasoMinutos { get; private set; }
+    public DateTime? AtrasoAvisadoEm { get; private set; }
+
     public static Result<Agendamento> Criar(
         string clienteId, string profissionalId, string servicoId, string servicoNome, decimal preco,
         int duracaoMinutos, DateTime inicio, string? pedidoId = null)
@@ -45,6 +49,19 @@ public class Agendamento : Entidade
             Fim = inicio.AddMinutes(duracaoMinutos),
             Status = StatusAgendamento.Marcado
         };
+    }
+
+    /// <summary>O cliente avisa que vai atrasar: de 5 a 60 minutos, em múltiplos de 5, só enquanto está marcado.</summary>
+    public Result RegistrarAtraso(int minutos)
+    {
+        if (minutos is < 5 or > 60 || minutos % 5 != 0)
+            return Result.Falha(AgendaErros.AtrasoInvalido);
+        if (Status != StatusAgendamento.Marcado)
+            return Result.Falha(AgendaErros.StatusNaoPermite);
+
+        AtrasoMinutos = minutos;
+        AtrasoAvisadoEm = DateTime.UtcNow;
+        return Result.Ok();
     }
 
     public Result Concluir() => Encerrar(StatusAgendamento.Concluido);
