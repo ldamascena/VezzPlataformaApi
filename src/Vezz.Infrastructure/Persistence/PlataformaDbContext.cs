@@ -12,6 +12,7 @@ public class PlataformaDbContext(DbContextOptions<PlataformaDbContext> options, 
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<ContaCliente> ContasCliente => Set<ContaCliente>();
+    public DbSet<SalaoFavorito> SaloesFavoritos => Set<SalaoFavorito>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -26,6 +27,7 @@ public class PlataformaDbContext(DbContextOptions<PlataformaDbContext> options, 
             b.Property(e => e.Telefone);
             b.PrimitiveCollection(e => e.Segmentos);
             b.Property(e => e.Status);
+            b.Property(e => e.VisivelNoApp);
 
             b.ComplexProperty(e => e.Endereco, endereco =>
                 endereco.ComplexProperty(e => e.Localizacao));
@@ -64,6 +66,17 @@ public class PlataformaDbContext(DbContextOptions<PlataformaDbContext> options, 
             b.Property(c => c.DataNascimento);
             b.Property(c => c.TelefoneVerificado);
             b.HasIndex(c => c.Telefone).IsUnique();
+        });
+
+        model.Entity<SalaoFavorito>(b =>
+        {
+            b.Entidade("saloes_favoritos", nameof(SalaoFavorito.SalaoFavoritoId));
+            b.Property(f => f.ContaClienteId).ComoUuid();
+            b.Property(f => f.EmpresaId).ComoUuid();
+            b.HasOne<ContaCliente>().WithMany().HasForeignKey(f => f.ContaClienteId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Empresa>().WithMany().HasForeignKey(f => f.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+            // Inclui os excluídos: desfavoritar e favoritar de novo reaproveita o mesmo registro.
+            b.HasIndex(f => new { f.ContaClienteId, f.EmpresaId }).IsUnique();
         });
     }
 }

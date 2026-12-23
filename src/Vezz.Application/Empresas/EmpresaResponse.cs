@@ -11,7 +11,8 @@ public record PessoaJuridicaResponse(
 public record EmpresaResponse(
     string EmpresaId, TipoPessoa TipoPessoa, string NomeFantasia, string? Documento, string Email, string Telefone,
     IReadOnlyList<Segmento> Segmentos, StatusEmpresa Status, DateTime CriadoEm,
-    PessoaFisicaResponse? PessoaFisica, PessoaJuridicaResponse? PessoaJuridica, EnderecoDados? Endereco)
+    PessoaFisicaResponse? PessoaFisica, PessoaJuridicaResponse? PessoaJuridica, EnderecoDados? Endereco,
+    bool VisivelNoApp = false)
 {
     /// <summary>Para quem não pode ver documentos e dados pessoais do contratante.</summary>
     public EmpresaResponse SemDadosCadastrais() =>
@@ -30,5 +31,6 @@ public static class EmpresaMappings
             ? new(juridica.RazaoSocial, juridica.InscricaoEstadual, juridica.InscricaoMunicipal,
                 juridica.ResponsavelNome, juridica.ResponsavelCpf.Valor)
             : null,
-        empresa.Endereco.ParaDados());
+        empresa.Endereco.ParaDados(),
+        empresa.VisivelNoApp);
 }

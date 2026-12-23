@@ -4,6 +4,7 @@ using Vezz.Application.Encaixes;
 using Vezz.Application.Auth.Login;
 using Vezz.Application.Pedidos;
 using Vezz.Application.Profissionais;
+using Vezz.Application.Saloes;
 using Vezz.Application.Servicos;
 using Vezz.Application.Clientes.Atualizar;
 using Vezz.Application.Clientes.Cadastrar;
@@ -59,6 +60,11 @@ public static class DependencyInjection
         .AddScoped<AtualizarAlergiasHandler>()
         .AddScoped<ProfissionalConsultas>()
         .AddScoped<SolicitarEncaixeHandler>()
+        .AddScoped<ListarSaloesHandler>()
+        .AddScoped<ListarSegmentosHandler>()
+        .AddScoped<FavoritarSalaoHandler>()
+        .AddScoped<DesfavoritarSalaoHandler>()
+        .AddScoped<AtualizarVisibilidadeHandler>()
         .AddScoped<CancelarAgendamentoDoClienteHandler>()
         .AddScoped<AvisarAtrasoHandler>()
         .AddScoped<ObterSalaoDoClienteHandler>()

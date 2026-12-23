@@ -56,6 +56,11 @@ public class Empresa : Entidade
 
     public bool Ativa => Status == StatusEmpresa.Ativa;
 
+    // Aparece na lista de salões do app do cliente. Desligado: só é alcançado por link ou QR Code.
+    public bool VisivelNoApp { get; private set; }
+
+    public void DefinirVisibilidade(bool visivel) => VisivelNoApp = visivel;
+
     public static Result<Empresa> Criar(
         string nomeFantasia, string documento, string email, string telefone, IEnumerable<Segmento> segmentos,
         TipoPessoa tipoPessoa, Endereco endereco,
