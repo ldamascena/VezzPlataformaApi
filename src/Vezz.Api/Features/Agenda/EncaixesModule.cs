@@ -17,6 +17,7 @@ public class EncaixesModule : ICarterModule
     {
         var group = app.MapGrupoEmpresa("encaixes", "Encaixes");
 
+        group.MapPost("/", CriarAsync).Validar<CriarEncaixeSalaoRequest>().RequireIdempotencia();
         group.MapGet("/", ListarAsync);
         group.MapPost("/{encaixeId}/promover", PromoverAsync);
         group.MapPost("/{encaixeId}/cancelar", CancelarAsync);
@@ -24,6 +25,15 @@ public class EncaixesModule : ICarterModule
 
     private static string? SoDaPropriaAgenda(ClaimsPrincipal user) =>
         user.IsInRole(Perfis.Profissional) ? user.UsuarioId() : null;
+
+    private static async Task<Results<Created<EncaixeResponse>, ProblemHttpResult>> CriarAsync(
+        CriarEncaixeSalaoRequest request, ClaimsPrincipal user, CriarEncaixeSalaoHandler handler, CancellationToken ct)
+    {
+        var resultado = await handler.HandleAsync(request.ParaCommand(user.EmpresaId(), SoDaPropriaAgenda(user)), ct);
+        return resultado.Sucesso
+            ? TypedResults.Created((string?)null, resultado.Valor)
+            : resultado.Erro!.ParaProblema();
+    }
 
     private static async Task<Results<Ok<Pagina<EncaixeResponse>>, ValidationProblem>> ListarAsync(
         ClaimsPrincipal user, ListarEncaixesHandler handler, CancellationToken ct,
