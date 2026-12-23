@@ -55,6 +55,10 @@ public class CriarAgendamentoHandler(
         if (!resultado.Sucesso)
             return resultado.Erro!;
 
+        var conflito = await context.ConflitoAsync(profissionalId, resultado.Valor.Inicio, resultado.Valor.Fim, ct);
+        if (conflito is not null)
+            return AgendaConsultas.HorarioOcupadoCom(conflito);
+
         context.Agendamentos.Add(resultado.Valor);
         try
         {

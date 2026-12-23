@@ -72,6 +72,7 @@ builder.Services.AddSingleton<IValidador<AlergiasRequest>, AlergiasValidador>();
 builder.Services.AddSingleton<IValidador<ServicoRequest>, ServicoValidador>();
 builder.Services.AddSingleton<IValidador<CriarAgendamentoRequest>, CriarAgendamentoValidador>();
 builder.Services.AddSingleton<IValidador<SolicitarPedidoRequest>, SolicitarPedidoValidador>();
+builder.Services.AddSingleton<IValidador<SolicitarEncaixeRequest>, SolicitarEncaixeValidador>();
 
 var app = builder.Build();
 

@@ -7,6 +7,7 @@ public static class ResultExtensions
 {
     public static ProblemHttpResult ParaProblema(this Erro erro) => TypedResults.Problem(
         title: erro.Mensagem,
+        extensions: erro.Extensoes is null ? null : new Dictionary<string, object?>(erro.Extensoes),
         statusCode: erro.Tipo switch
         {
             TipoErro.Validacao => StatusCodes.Status400BadRequest,

@@ -16,6 +16,7 @@ public class EmpresaDbContext(DbContextOptions<EmpresaDbContext> options, IUsuar
     public DbSet<Servico> Servicos => Set<Servico>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
+    public DbSet<Encaixe> Encaixes => Set<Encaixe>();
     public DbSet<RegistroIdempotencia> Idempotencias => Set<RegistroIdempotencia>();
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -112,6 +113,28 @@ public class EmpresaDbContext(DbContextOptions<EmpresaDbContext> options, IUsuar
             // Um pedido gera no máximo um agendamento.
             b.HasIndex(a => a.PedidoId).IsUnique();
             b.HasIndex(a => a.Inicio);
+        });
+
+        // Lista de espera: nunca entra na restrição de sobreposição, porque não ocupa a agenda.
+        // profissionalId não tem chave estrangeira: os usuários ficam no banco central.
+        model.Entity<Encaixe>(b =>
+        {
+            b.Entidade("encaixes", nameof(Encaixe.EncaixeId));
+            b.Property(e => e.ClienteId).ComoUuid();
+            b.Property(e => e.ServicoId).ComoUuid();
+            b.Property(e => e.ServicoNome);
+            b.Property(e => e.Preco).HasPrecision(12, 2);
+            b.Property(e => e.DuracaoMinutos);
+            b.Property(e => e.ProfissionalId).ComoUuid();
+            b.Property(e => e.InicioDesejado);
+            b.Property(e => e.Observacao);
+            b.Property(e => e.Status);
+            b.Property(e => e.AgendamentoId).ComoUuid();
+            b.Ignore(e => e.FimDesejado);
+            b.HasOne<Cliente>().WithMany().HasForeignKey(e => e.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Servico>().WithMany().HasForeignKey(e => e.ServicoId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Agendamento>().WithMany().HasForeignKey(e => e.AgendamentoId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(e => new { e.ProfissionalId, e.InicioDesejado, e.Status });
         });
     }
 }

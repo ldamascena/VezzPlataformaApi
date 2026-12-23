@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Vezz.Application.Abstractions;
+using Vezz.Application.Agendamentos;
 using Vezz.Application.ContasCliente;
 using Vezz.Application.Profissionais;
 using Vezz.Domain.Agenda;
@@ -50,6 +51,15 @@ public class SolicitarPedidoHandler(
         var permitido = configuracao.PermitePedido(command.InicioDesejado, servico.DuracaoMinutos, agora);
         if (!permitido.Sucesso)
             return permitido.Erro!;
+
+        // Com encaixe ligado, o cliente é avisado do horário ocupado antes de pedir e pode entrar na lista de espera.
+        if (configuracao.Agenda.PermiteEncaixe && command.ProfissionalId is { } agenda)
+        {
+            var conflito = await context.ConflitoAsync(
+                agenda, command.InicioDesejado, command.InicioDesejado.AddMinutes(servico.DuracaoMinutos), ct);
+            if (conflito is not null)
+                return AgendaConsultas.HorarioOcupadoCom(conflito, encaixeDisponivel: true);
+        }
 
         var pendentes = await context.Pedidos.CountAsync(
             p => p.ClienteId == command.ContaId && p.Status == StatusPedido.Pendente && p.InicioDesejado > agora, ct);

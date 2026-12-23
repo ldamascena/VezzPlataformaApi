@@ -113,6 +113,99 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Empresa
                     b.ToTable("agendamentos", (string)null);
                 });
 
+            modelBuilder.Entity("Vezz.Domain.Agenda.Encaixe", b =>
+                {
+                    b.Property<Guid>("EncaixeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("encaixe_id");
+
+                    b.Property<Guid?>("AgendamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("agendamento_id");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<int>("DuracaoMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracao_minutos");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("excluido_em");
+
+                    b.Property<DateTime>("InicioDesejado")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_desejado");
+
+                    b.Property<string>("Observacao")
+                        .HasColumnType("text")
+                        .HasColumnName("observacao");
+
+                    b.Property<decimal>("Preco")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco");
+
+                    b.Property<Guid>("ProfissionalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("profissional_id");
+
+                    b.Property<Guid>("ServicoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("servico_id");
+
+                    b.Property<string>("ServicoNome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("servico_nome");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("EncaixeId")
+                        .HasName("pk_encaixes");
+
+                    b.HasIndex("AgendamentoId")
+                        .HasDatabaseName("ix_encaixes_agendamento_id");
+
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("ix_encaixes_cliente_id");
+
+                    b.HasIndex("ServicoId")
+                        .HasDatabaseName("ix_encaixes_servico_id");
+
+                    b.HasIndex("ProfissionalId", "InicioDesejado", "Status")
+                        .HasDatabaseName("ix_encaixes_profissional_id_inicio_desejado_status");
+
+                    b.ToTable("encaixes", (string)null);
+                });
+
             modelBuilder.Entity("Vezz.Domain.Agenda.Pedido", b =>
                 {
                     b.Property<Guid>("PedidoId")
@@ -561,6 +654,29 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Empresa
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_agendamentos_servicos_servico_id");
+                });
+
+            modelBuilder.Entity("Vezz.Domain.Agenda.Encaixe", b =>
+                {
+                    b.HasOne("Vezz.Domain.Agenda.Agendamento", null)
+                        .WithMany()
+                        .HasForeignKey("AgendamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_encaixes_agendamentos_agendamento_id");
+
+                    b.HasOne("Vezz.Domain.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_encaixes_clientes_cliente_id");
+
+                    b.HasOne("Vezz.Domain.Servicos.Servico", null)
+                        .WithMany()
+                        .HasForeignKey("ServicoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_encaixes_servicos_servico_id");
                 });
 
             modelBuilder.Entity("Vezz.Domain.Agenda.Pedido", b =>

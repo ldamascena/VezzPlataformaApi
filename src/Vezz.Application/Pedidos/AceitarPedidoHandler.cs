@@ -43,6 +43,10 @@ public class AceitarPedidoHandler(
             return resultado.Erro!;
         var agendamento = resultado.Valor;
 
+        var conflito = await context.ConflitoAsync(profissionalId, agendamento.Inicio, agendamento.Fim, ct);
+        if (conflito is not null)
+            return AgendaConsultas.HorarioOcupadoCom(conflito);
+
         // O Add gera o agendamentoId, que o pedido guarda.
         context.Agendamentos.Add(agendamento);
         var aceite = pedido.Aceitar(agendamento.AgendamentoId);
