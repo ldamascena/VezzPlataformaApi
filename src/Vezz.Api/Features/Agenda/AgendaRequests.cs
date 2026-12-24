@@ -22,6 +22,10 @@ public record SolicitarPedidoRequest(
 public record SolicitarEncaixeRequest(
     string ServicoId, string ProfissionalId, DateTimeOffset InicioDesejado, string? Observacao = null);
 
+public record CriarEncaixeSalaoRequest(
+    string ClienteId, string? ProfissionalId, string ServicoId,
+    [property: JsonConverter(typeof(DataHoraComFusoConverter))] DateTimeOffset InicioDesejado, string? Observacao = null);
+
 public record AceitarPedidoRequest(string? ProfissionalId = null, DateTimeOffset? Inicio = null);
 
 public record RecusarPedidoRequest(string? Motivo = null);
@@ -42,6 +46,10 @@ public static class AgendaRequestMappings
     public static SolicitarEncaixeCommand ParaCommand(
         this SolicitarEncaixeRequest r, string contaId, string empresaId) =>
         new(contaId, empresaId, r.ServicoId, r.ProfissionalId, r.InicioDesejado.UtcDateTime, r.Observacao);
+
+    public static CriarEncaixeSalaoCommand ParaCommand(
+        this CriarEncaixeSalaoRequest r, string empresaId, string? soParaUsuarioId = null) =>
+        new(empresaId, r.ClienteId, r.ProfissionalId, r.ServicoId, r.InicioDesejado.UtcDateTime, r.Observacao, soParaUsuarioId);
 
     public static AceitarPedidoCommand ParaCommand(
         this AceitarPedidoRequest r, string empresaId, string pedidoId) =>

@@ -29,6 +29,8 @@ public static class AgendaErros
 
     public static readonly Erro HorarioLivre = new(TipoErro.Conflito,
         "O horário está livre: faça o pedido normalmente, sem entrar na lista de espera.");
+    public static readonly Erro SemHorarioDisponivel = new(TipoErro.Conflito,
+        "Já existe agendamento e encaixe em espera para esse horário.");
     public static readonly Erro MuitosEncaixes = new(TipoErro.Conflito,
         "Você já está em muitas listas de espera. Aguarde o estabelecimento responder.");
 
