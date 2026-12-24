@@ -94,6 +94,17 @@ public class CriarEncaixeSalaoValidador : IValidador<CriarEncaixeSalaoRequest>
     }
 }
 
+public record AvisarAtrasoRequest(int Minutos);
+
+public class AvisarAtrasoValidador : IValidador<AvisarAtrasoRequest>
+{
+    public IEnumerable<(string Campo, string Mensagem)> Validar(AvisarAtrasoRequest request)
+    {
+        if (request.Minutos is < 5 or > 60 || request.Minutos % 5 != 0)
+            yield return ("Minutos", "Informe de 5 a 60 minutos, de 5 em 5.");
+    }
+}
+
 public class SolicitarEncaixeValidador : IValidador<SolicitarEncaixeRequest>
 {
     public IEnumerable<(string Campo, string Mensagem)> Validar(SolicitarEncaixeRequest request)
