@@ -59,6 +59,7 @@ public static class DependencyInjection
         .AddScoped<AtualizarAlergiasHandler>()
         .AddScoped<ProfissionalConsultas>()
         .AddScoped<SolicitarEncaixeHandler>()
+        .AddScoped<CriarEncaixeSalaoHandler>()
         .AddScoped<CancelarAgendamentoDoClienteHandler>()
         .AddScoped<AvisarAtrasoHandler>()
         .AddScoped<ObterSalaoDoClienteHandler>()

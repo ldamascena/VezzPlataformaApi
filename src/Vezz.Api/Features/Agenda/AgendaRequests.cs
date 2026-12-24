@@ -83,6 +83,17 @@ public class CriarAgendamentoValidador : IValidador<CriarAgendamentoRequest>
     }
 }
 
+public class CriarEncaixeSalaoValidador : IValidador<CriarEncaixeSalaoRequest>
+{
+    public IEnumerable<(string Campo, string Mensagem)> Validar(CriarEncaixeSalaoRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ClienteId)) yield return ("ClienteId", "Campo obrigatório.");
+        if (string.IsNullOrWhiteSpace(request.ServicoId)) yield return ("ServicoId", "Campo obrigatório.");
+        if (request.InicioDesejado == default) yield return ("InicioDesejado", "Campo obrigatório.");
+        if (request.Observacao?.Length > 500) yield return ("Observacao", "No máximo 500 caracteres.");
+    }
+}
+
 public record AvisarAtrasoRequest(int Minutos);
 
 public class AvisarAtrasoValidador : IValidador<AvisarAtrasoRequest>
