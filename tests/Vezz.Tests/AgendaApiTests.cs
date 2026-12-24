@@ -324,5 +324,9 @@ public class AgendaApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var repetido = await c.Dono.PostAsJsonAsync($"{Crm}/agendamentos", Avulso(c, c.ProfissionalId, Amanha));
 
         Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
+        var problema = await repetido.Content.ReadAsStringAsync();
+        Assert.Contains("ocupadoInicio", problema);
+        Assert.Contains("ocupadoFim", problema);
+        Assert.DoesNotContain(c.ClienteId, problema);
     }
 }

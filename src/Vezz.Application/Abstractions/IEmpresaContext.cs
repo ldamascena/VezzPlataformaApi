@@ -16,6 +16,7 @@ public interface IEmpresaContext : IAsyncDisposable
     DbSet<Servico> Servicos { get; }
     DbSet<Pedido> Pedidos { get; }
     DbSet<Agendamento> Agendamentos { get; }
+    DbSet<Encaixe> Encaixes { get; }
     DbSet<RegistroIdempotencia> Idempotencias { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Vezz.Application.Agendamentos;
+using Vezz.Application.Encaixes;
 using Vezz.Application.Auth.Login;
 using Vezz.Application.Pedidos;
 using Vezz.Application.Profissionais;
@@ -57,6 +58,10 @@ public static class DependencyInjection
         .AddScoped<ObterMeuCadastroHandler>()
         .AddScoped<AtualizarAlergiasHandler>()
         .AddScoped<ProfissionalConsultas>()
+        .AddScoped<SolicitarEncaixeHandler>()
+        .AddScoped<ListarEncaixesHandler>()
+        .AddScoped<CancelarEncaixeHandler>()
+        .AddScoped<PromoverEncaixeHandler>()
         .AddScoped<CriarServicoHandler>()
         .AddScoped<AtualizarServicoHandler>()
         .AddScoped<ExcluirServicoHandler>()
