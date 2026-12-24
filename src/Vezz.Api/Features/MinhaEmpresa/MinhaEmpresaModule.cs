@@ -8,6 +8,7 @@ using Vezz.Application.Configuracoes.AtualizarConfiguracao;
 using Vezz.Application.Configuracoes.ObterConfiguracao;
 using Vezz.Application.Empresas;
 using Vezz.Application.Empresas.ObterEmpresa;
+using Vezz.Application.Saloes;
 using Vezz.Application.Usuarios.AlterarAcessoProfissional;
 using Vezz.Application.Usuarios.CadastrarProfissional;
 using Vezz.Domain.Usuarios;
@@ -29,6 +30,8 @@ public class MinhaEmpresaModule : ICarterModule
         group.MapPut("/configuracoes", AtualizarConfiguracaoAsync)
             .RequireAuthorization(Politicas.Dono)
             .Validar<AtualizarConfiguracaoRequest>();
+        group.MapPut("/visibilidade", AtualizarVisibilidadeAsync)
+            .RequireAuthorization(Politicas.Dono);
         group.MapPost("/profissionais", CadastrarProfissionalAsync)
             .RequireAuthorization(Politicas.Dono)
             .Validar<CadastrarProfissionalRequest>();
@@ -62,6 +65,18 @@ public class MinhaEmpresaModule : ICarterModule
     private static async Task<Ok<ConfiguracaoResponse>> ObterConfiguracaoAsync(
         ClaimsPrincipal user, ObterConfiguracaoHandler handler, CancellationToken ct) =>
         TypedResults.Ok(await handler.HandleAsync(new ObterConfiguracaoQuery(user.EmpresaId()), ct));
+
+    private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> AtualizarVisibilidadeAsync(
+        AtualizarVisibilidadeRequest request, ClaimsPrincipal user,
+        AtualizarVisibilidadeHandler handler, CancellationToken ct)
+    {
+        if (request.VisivelNoApp is not { } visivel)
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { ["VisivelNoApp"] = ["Campo obrigatório."] });
+
+        var resultado = await handler.HandleAsync(user.EmpresaId(), visivel, ct);
+        return resultado.Sucesso ? TypedResults.NoContent() : resultado.Erro!.ParaProblema();
+    }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> AtualizarConfiguracaoAsync(
         AtualizarConfiguracaoRequest request, ClaimsPrincipal user,

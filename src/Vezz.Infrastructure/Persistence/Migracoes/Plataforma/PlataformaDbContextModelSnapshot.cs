@@ -18,7 +18,7 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Plataforma
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -93,6 +93,60 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Plataforma
                     b.ToTable("contas_cliente", (string)null);
                 });
 
+            modelBuilder.Entity("Vezz.Domain.Clientes.SalaoFavorito", b =>
+                {
+                    b.Property<Guid>("SalaoFavoritoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("salao_favorito_id");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid>("ContaClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("excluido_em");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("SalaoFavoritoId")
+                        .HasName("pk_saloes_favoritos");
+
+                    b.HasIndex("EmpresaId")
+                        .HasDatabaseName("ix_saloes_favoritos_empresa_id");
+
+                    b.HasIndex("ContaClienteId", "EmpresaId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_saloes_favoritos_conta_cliente_id_empresa_id");
+
+                    b.ToTable("saloes_favoritos", (string)null);
+                });
+
             modelBuilder.Entity("Vezz.Domain.Empresas.Empresa", b =>
                 {
                     b.Property<Guid>("EmpresaId")
@@ -163,6 +217,10 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Plataforma
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<bool>("VisivelNoApp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("visivel_no_app");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Endereco", "Vezz.Domain.Empresas.Empresa.Endereco#Endereco", b1 =>
                         {
@@ -330,6 +388,23 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Plataforma
                         .HasDatabaseName("ix_usuarios_empresa_id");
 
                     b.ToTable("usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("Vezz.Domain.Clientes.SalaoFavorito", b =>
+                {
+                    b.HasOne("Vezz.Domain.Clientes.ContaCliente", null)
+                        .WithMany()
+                        .HasForeignKey("ContaClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saloes_favoritos_contas_cliente_conta_cliente_id");
+
+                    b.HasOne("Vezz.Domain.Empresas.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saloes_favoritos_empresas_empresa_id");
                 });
 
             modelBuilder.Entity("Vezz.Domain.Usuarios.Usuario", b =>

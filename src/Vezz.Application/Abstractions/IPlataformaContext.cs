@@ -11,6 +11,7 @@ public interface IPlataformaContext
     DbSet<Empresa> Empresas { get; }
     DbSet<Usuario> Usuarios { get; }
     DbSet<ContaCliente> ContasCliente { get; }
+    DbSet<SalaoFavorito> SaloesFavoritos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
