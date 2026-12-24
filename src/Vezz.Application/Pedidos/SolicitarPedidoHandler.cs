@@ -55,10 +55,10 @@ public class SolicitarPedidoHandler(
         // Com encaixe ligado, o cliente é avisado do horário ocupado antes de pedir e pode entrar na lista de espera.
         if (configuracao.Agenda.PermiteEncaixe && command.ProfissionalId is { } agenda)
         {
-            var conflito = await context.ConflitoAsync(
-                agenda, command.InicioDesejado, command.InicioDesejado.AddMinutes(servico.DuracaoMinutos), ct);
+            var fim = command.InicioDesejado.AddMinutes(servico.DuracaoMinutos);
+            var conflito = await context.ConflitoAsync(agenda, command.InicioDesejado, fim, ct);
             if (conflito is not null)
-                return AgendaConsultas.HorarioOcupadoCom(conflito, encaixeDisponivel: true);
+                return await context.HorarioOcupadoAsync(conflito, true, agenda, command.InicioDesejado, fim, ct);
         }
 
         var pendentes = await context.Pedidos.CountAsync(

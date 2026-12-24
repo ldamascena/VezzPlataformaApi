@@ -7,6 +7,7 @@ using Vezz.Application.Profissionais;
 using Vezz.Domain.Agenda;
 using Vezz.Domain.Clientes;
 using Vezz.Domain.Common;
+using Vezz.Domain.Configuracoes;
 using Vezz.Domain.Servicos;
 
 namespace Vezz.Application.Agendamentos;
@@ -57,7 +58,12 @@ public class CriarAgendamentoHandler(
 
         var conflito = await context.ConflitoAsync(profissionalId, resultado.Valor.Inicio, resultado.Valor.Fim, ct);
         if (conflito is not null)
-            return AgendaConsultas.HorarioOcupadoCom(conflito);
+        {
+            var configuracao = await context.Configuracoes.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ConfiguracaoId == ConfiguracaoEmpresa.IdUnico, ct);
+            return await context.HorarioOcupadoAsync(conflito, configuracao?.Agenda.PermiteEncaixe ?? false,
+                profissionalId, resultado.Valor.Inicio, resultado.Valor.Fim, ct);
+        }
 
         context.Agendamentos.Add(resultado.Valor);
         try
