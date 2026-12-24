@@ -73,6 +73,7 @@ builder.Services.AddSingleton<IValidador<ServicoRequest>, ServicoValidador>();
 builder.Services.AddSingleton<IValidador<CriarAgendamentoRequest>, CriarAgendamentoValidador>();
 builder.Services.AddSingleton<IValidador<SolicitarPedidoRequest>, SolicitarPedidoValidador>();
 builder.Services.AddSingleton<IValidador<SolicitarEncaixeRequest>, SolicitarEncaixeValidador>();
+builder.Services.AddSingleton<IValidador<CriarEncaixeSalaoRequest>, CriarEncaixeSalaoValidador>();
 builder.Services.AddSingleton<IValidador<AvisarAtrasoRequest>, AvisarAtrasoValidador>();
 
 var app = builder.Build();

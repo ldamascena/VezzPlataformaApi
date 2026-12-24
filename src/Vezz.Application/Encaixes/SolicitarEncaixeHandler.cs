@@ -59,17 +59,12 @@ public class SolicitarEncaixeHandler(
         if (aguardando >= Encaixe.MaximoAguardandoPorCliente)
             return AgendaErros.MuitosEncaixes;
 
-        var resultado = Encaixe.Criar(command.ContaId, servico, command.ProfissionalId,
-            command.InicioDesejado, command.Observacao);
+        var resultado = await EncaixeCriacao.CriarAsync(context, command.ContaId, servico, command.ProfissionalId,
+            command.InicioDesejado, command.Observacao, ct);
         if (!resultado.Sucesso)
             return resultado.Erro!;
         var encaixe = resultado.Valor;
 
-        // Horário livre: não há o que esperar, o cliente deve fazer o pedido normal.
-        if (await context.ConflitoAsync(encaixe.ProfissionalId, encaixe.InicioDesejado, encaixe.FimDesejado, ct) is null)
-            return AgendaErros.HorarioLivre;
-
-        context.Encaixes.Add(encaixe);
         await context.SaveChangesAsync(ct);
         logger.LogInformation("Encaixe {EncaixeId} criado na empresa {EmpresaId}", encaixe.EncaixeId, command.EmpresaId);
         return encaixe.ParaResponse();

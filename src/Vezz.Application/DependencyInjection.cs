@@ -65,6 +65,7 @@ public static class DependencyInjection
         .AddScoped<FavoritarSalaoHandler>()
         .AddScoped<DesfavoritarSalaoHandler>()
         .AddScoped<AtualizarVisibilidadeHandler>()
+        .AddScoped<CriarEncaixeSalaoHandler>()
         .AddScoped<CancelarAgendamentoDoClienteHandler>()
         .AddScoped<AvisarAtrasoHandler>()
         .AddScoped<ObterSalaoDoClienteHandler>()
