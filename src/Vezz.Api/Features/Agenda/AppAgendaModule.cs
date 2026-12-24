@@ -26,9 +26,43 @@ public class AppAgendaModule : ICarterModule
         group.MapGet("/pedidos", PedidosAsync);
         group.MapPost("/pedidos/{pedidoId}/cancelar", CancelarAsync);
         group.MapGet("/agendamentos", AgendamentosAsync);
+        group.MapGet("/salao", SalaoAsync);
+        group.MapPost("/agendamentos/{agendamentoId}/cancelar", CancelarAgendamentoAsync);
+        group.MapPost("/agendamentos/{agendamentoId}/atraso", AvisarAtrasoAsync).Validar<AvisarAtrasoRequest>();
         group.MapPost("/encaixes", SolicitarEncaixeAsync).Validar<SolicitarEncaixeRequest>().RequireIdempotencia();
         group.MapGet("/encaixes", EncaixesAsync);
         group.MapPost("/encaixes/{encaixeId}/cancelar", CancelarEncaixeAsync);
+    }
+
+    private static async Task<Results<Ok<SalaoDoClienteResponse>, ProblemHttpResult>> SalaoAsync(
+        string empresaId, ObterSalaoDoClienteHandler handler, CancellationToken ct)
+    {
+        var resultado = await handler.HandleAsync(empresaId, ct);
+        return resultado.Sucesso ? TypedResults.Ok(resultado.Valor) : resultado.Erro!.ParaProblema();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> CancelarAgendamentoAsync(
+        string empresaId, string agendamentoId, ClaimsPrincipal user, AcessoAoSalao acesso,
+        CancelarAgendamentoDoClienteHandler handler, CancellationToken ct)
+    {
+        var salao = await acesso.AbrirAsync(empresaId, ct);
+        if (!salao.Sucesso)
+            return salao.Erro!.ParaProblema();
+
+        var resultado = await handler.HandleAsync(empresaId, agendamentoId, user.UsuarioId(), ct);
+        return resultado.Sucesso ? TypedResults.NoContent() : resultado.Erro!.ParaProblema();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> AvisarAtrasoAsync(
+        string empresaId, string agendamentoId, AvisarAtrasoRequest request, ClaimsPrincipal user,
+        AcessoAoSalao acesso, AvisarAtrasoHandler handler, CancellationToken ct)
+    {
+        var salao = await acesso.AbrirAsync(empresaId, ct);
+        if (!salao.Sucesso)
+            return salao.Erro!.ParaProblema();
+
+        var resultado = await handler.HandleAsync(empresaId, agendamentoId, user.UsuarioId(), request.Minutos, ct);
+        return resultado.Sucesso ? TypedResults.NoContent() : resultado.Erro!.ParaProblema();
     }
 
     private static async Task<Results<Created<EncaixeResponse>, ProblemHttpResult>> SolicitarEncaixeAsync(

@@ -107,6 +107,8 @@ public class EmpresaDbContext(DbContextOptions<EmpresaDbContext> options, IUsuar
             b.Property(a => a.Inicio);
             b.Property(a => a.Fim);
             b.Property(a => a.Status);
+            b.Property(a => a.AtrasoMinutos);
+            b.Property(a => a.AtrasoAvisadoEm);
             b.HasOne<Cliente>().WithMany().HasForeignKey(a => a.ClienteId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Servico>().WithMany().HasForeignKey(a => a.ServicoId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Pedido>().WithMany().HasForeignKey(a => a.PedidoId).OnDelete(DeleteBehavior.Restrict);

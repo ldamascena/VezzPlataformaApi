@@ -15,6 +15,11 @@ public static class AgendaErros
         "Informe um profissional ativo desta empresa.");
     public static readonly Erro ObservacaoLonga = new(TipoErro.Validacao, "O texto tem no máximo 500 caracteres.");
 
+    public static readonly Erro AtrasoInvalido = new(TipoErro.Validacao,
+        "Informe o atraso em minutos, de 5 a 60, de 5 em 5.");
+    public static readonly Erro HorarioJaPassou = new(TipoErro.Conflito,
+        "Esse horário já passou. Fale com o estabelecimento.");
+
     public static readonly Erro EncaixeNaoEncontrado = new(TipoErro.NaoEncontrado, "Encaixe não encontrado.");
 
     public static readonly Erro HorarioOcupado = new(TipoErro.Conflito, "O profissional já tem esse horário ocupado.");
