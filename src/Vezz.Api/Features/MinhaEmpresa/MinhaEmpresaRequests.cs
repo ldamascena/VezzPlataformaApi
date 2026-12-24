@@ -94,3 +94,6 @@ public class CadastrarProfissionalValidador : IValidador<CadastrarProfissionalRe
         .. Regras.Senha("Senha", request.Senha)
     ];
 }
+
+/// <summary>Aparecer ou não na lista de salões do app do cliente.</summary>
+public record AtualizarVisibilidadeRequest(bool? VisivelNoApp);
