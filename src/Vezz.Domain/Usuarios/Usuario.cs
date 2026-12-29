@@ -29,6 +29,9 @@ public class Usuario : Entidade
 
     public bool Ativo { get; private set; }
 
+    /// <summary>Último login com sucesso (UTC); nulo se ainda não entrou.</summary>
+    public DateTime? UltimoAcessoEm { get; private set; }
+
     public static Usuario CriarAdminPlataforma(string nome, string email, string senhaHash) =>
         Criar(nome, email, senhaHash, Perfis.AdminPlataforma, null);
 
@@ -44,6 +47,7 @@ public class Usuario : Entidade
         return Criar(nome, email, senhaHash, Perfis.Profissional, empresaId);
     }
 
+    public void RegistrarAcesso() => UltimoAcessoEm = DateTime.UtcNow;
     public void Desativar() => Ativo = false;
     public void Reativar() => Ativo = true;
 

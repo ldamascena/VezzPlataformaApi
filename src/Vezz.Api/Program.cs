@@ -31,6 +31,7 @@ builder.Services.AddSerilog(config =>
 });
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
+builder.Services.AddExceptionHandler<ErroNaoTratadoHandler>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
@@ -75,6 +76,12 @@ builder.Services.AddSingleton<IValidador<SolicitarPedidoRequest>, SolicitarPedid
 builder.Services.AddSingleton<IValidador<SolicitarEncaixeRequest>, SolicitarEncaixeValidador>();
 builder.Services.AddSingleton<IValidador<CriarEncaixeSalaoRequest>, CriarEncaixeSalaoValidador>();
 builder.Services.AddSingleton<IValidador<AvisarAtrasoRequest>, AvisarAtrasoValidador>();
+builder.Services.AddSingleton<IValidador<PlanoRequest>, PlanoValidador>();
+builder.Services.AddSingleton<IValidador<IniciarSuporteRequest>, IniciarSuporteValidador>();
+builder.Services.AddSingleton<IValidador<ComunicadoRequest>, ComunicadoValidador>();
+builder.Services.AddSingleton<IValidador<DefinirRecursosRequest>, DefinirRecursosValidador>();
+builder.Services.AddSingleton<IValidador<DefinirAssinaturaRequest>, DefinirAssinaturaValidador>();
+builder.Services.AddSingleton<IValidador<RegistrarPagamentoRequest>, RegistrarPagamentoValidador>();
 
 var app = builder.Build();
 
@@ -103,6 +110,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseMiddleware<ContextoLogMiddleware>();
+app.UseMiddleware<SuporteSomenteLeituraMiddleware>();
 app.UseRateLimiter();
 app.UseAuthorization();
 

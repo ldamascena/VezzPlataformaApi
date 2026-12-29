@@ -4,6 +4,7 @@ using Vezz.Application.Abstractions;
 using Vezz.Application.Common;
 using Vezz.Domain.Common;
 using Vezz.Domain.Empresas;
+using Vezz.Domain.Plataforma;
 using Vezz.Domain.Usuarios;
 
 namespace Vezz.Application.Auth.Login;
@@ -12,8 +13,24 @@ public record LoginCommand(string Email, string Senha);
 
 public class LoginHandler(
     IPlataformaContext context, ILeituraResiliente leitura, ISenhaHasher hasher, ITokenService tokens,
-    ILogger<LoginHandler> logger)
+    IRegistroEventos eventos, ILogger<LoginHandler> logger)
 {
+    /// <summary>Guarda quando o usuário entrou. Falhar aqui nunca impede o login.</summary>
+    private async Task RegistrarAcessoAsync(string usuarioId, CancellationToken ct)
+    {
+        try
+        {
+            var gravar = await context.Usuarios.FirstOrDefaultAsync(u => u.UsuarioId == usuarioId, ct);
+            if (gravar is null) return;
+            gravar.RegistrarAcesso();
+            await context.SaveChangesAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Não foi possível registrar o acesso do usuário {UsuarioId}", usuarioId);
+        }
+    }
+
     public async Task<Result<TokenGerado>> HandleAsync(LoginCommand command, CancellationToken ct)
     {
         var email = Usuario.NormalizarEmail(command.Email);
@@ -24,6 +41,10 @@ public class LoginHandler(
         {
             // Sem e-mail no log; só o id, quando o usuário existe.
             logger.LogWarning("Login recusado: credenciais inválidas (UsuarioId {UsuarioId})", usuario?.UsuarioId);
+            // Só quando o usuário existe: sem ele não há empresa a quem atribuir, e o e-mail digitado não é guardado.
+            if (usuario is not null)
+                await eventos.RegistrarAsync(TipoEvento.LoginRecusado, usuario.EmpresaId, usuario.UsuarioId,
+                    usuario.Ativo ? "Senha incorreta" : "Usuário desativado");
             return UsuarioErros.CredenciaisInvalidas;
         }
 
@@ -34,9 +55,12 @@ public class LoginHandler(
         {
             logger.LogWarning("Login recusado: empresa {EmpresaId} suspensa (UsuarioId {UsuarioId})",
                 empresaId, usuario.UsuarioId);
+            await eventos.RegistrarAsync(TipoEvento.EmpresaSuspensa, empresaId, usuario.UsuarioId,
+                "Login recusado: empresa suspensa");
             return EmpresaErros.Suspensa;
         }
 
+        await RegistrarAcessoAsync(usuario.UsuarioId, ct);
         return tokens.Gerar(usuario);
     }
 }
