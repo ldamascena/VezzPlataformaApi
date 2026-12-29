@@ -7,6 +7,7 @@ using Vezz.Application.Empresas.AlterarStatus;
 using Vezz.Application.Empresas.CriarEmpresa;
 using Vezz.Application.Empresas.ListarEmpresas;
 using Vezz.Application.Empresas.ObterEmpresa;
+using Vezz.Application.Empresas.PainelAdmin;
 using Vezz.Domain.Empresas;
 
 namespace Vezz.Api.Features.Empresas;
@@ -21,6 +22,20 @@ public class EmpresasModule : ICarterModule
 
         group.MapPost("/", CriarAsync).Validar<CriarEmpresaRequest>();
         group.MapGet("/", ListarAsync);
+        group.MapGet("/resumo", async (ObterResumoPlataformaHandler handler, CancellationToken ct) =>
+            TypedResults.Ok(await handler.HandleAsync(ct)));
+        group.MapGet("/{empresaId}/onboarding", async Task<Results<Ok<OnboardingResponse>, ProblemHttpResult>> (
+            string empresaId, ObterOnboardingHandler handler, CancellationToken ct) =>
+        {
+            var resultado = await handler.HandleAsync(empresaId, ct);
+            return resultado.Sucesso ? TypedResults.Ok(resultado.Valor) : resultado.Erro!.ParaProblema();
+        });
+        group.MapGet("/{empresaId}/saude", async Task<Results<Ok<SaudeEmpresaResponse>, ProblemHttpResult>> (
+            string empresaId, ObterSaudeEmpresaHandler handler, CancellationToken ct) =>
+        {
+            var resultado = await handler.HandleAsync(new ObterSaudeEmpresaQuery(empresaId), ct);
+            return resultado.Sucesso ? TypedResults.Ok(resultado.Valor) : resultado.Erro!.ParaProblema();
+        });
         group.MapGet("/{empresaId}", ObterAsync).WithName("ObterEmpresa");
         group.MapPost("/{empresaId}/suspender", (string empresaId, AlterarStatusHandler handler, CancellationToken ct) =>
             AlterarStatusAsync(new(empresaId, StatusEmpresa.Suspensa), handler, ct));

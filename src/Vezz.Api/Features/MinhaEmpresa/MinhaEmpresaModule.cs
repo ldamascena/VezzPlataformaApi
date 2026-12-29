@@ -57,7 +57,7 @@ public class MinhaEmpresaModule : ICarterModule
             return resultado.Erro!.ParaProblema();
 
         // Documento e dados pessoais do contratante são visíveis só para o dono.
-        return TypedResults.Ok(user.IsInRole(Perfis.Dono)
+        return TypedResults.Ok(user.IsInRole(Perfis.Dono) && !user.HasClaim(c => c.Type == "suporte")
             ? resultado.Valor
             : resultado.Valor.SemDadosCadastrais());
     }
