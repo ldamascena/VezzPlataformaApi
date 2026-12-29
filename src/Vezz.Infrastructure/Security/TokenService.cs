@@ -25,14 +25,21 @@ public class TokenService(IOptions<JwtOptions> options) : ITokenService
         return Assinar(claims);
     }
 
+    public TokenGerado GerarSuporte(Usuario dono, string acessoSuporteId, DateTime expiraEm) =>
+        Assinar(
+        [
+            new("sub", dono.UsuarioId), new("email", dono.Email), new("role", dono.Perfil),
+            new("empresa_id", dono.EmpresaId!), new("suporte", acessoSuporteId)
+        ], expiraEm);
+
     // O token do cliente não tem empresa: a conta vale para todos os salões.
     public TokenGerado Gerar(ContaCliente conta) =>
         Assinar([new("sub", conta.ContaClienteId), new("role", Perfis.Cliente)]);
 
-    private TokenGerado Assinar(IEnumerable<Claim> claims)
+    private TokenGerado Assinar(IEnumerable<Claim> claims, DateTime? validoAte = null)
     {
         var jwt = options.Value;
-        var expiraEm = DateTime.UtcNow.AddMinutes(jwt.ExpiraEmMinutos);
+        var expiraEm = validoAte ?? DateTime.UtcNow.AddMinutes(jwt.ExpiraEmMinutos);
 
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {

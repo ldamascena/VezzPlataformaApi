@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddSingleton<ICache, Caching.CacheEmMemoria>();
 
+        services.AddSingleton<IRegistroEventos, Eventos.RegistroEventos>();
         services.AddSingleton<ISenhaHasher, SenhaHasher>();
         services.AddSingleton<ITokenService, TokenService>();
 

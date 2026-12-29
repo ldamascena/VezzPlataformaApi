@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Vezz.Application.Agendamentos;
+using Vezz.Application.Empresas.PainelAdmin;
+using Vezz.Application.Planos;
+using Vezz.Application.Plataforma;
 using Vezz.Application.Encaixes;
 using Vezz.Application.Auth.Login;
 using Vezz.Application.Pedidos;
@@ -66,6 +69,18 @@ public static class DependencyInjection
         .AddScoped<DesfavoritarSalaoHandler>()
         .AddScoped<AtualizarVisibilidadeHandler>()
         .AddScoped<CriarEncaixeSalaoHandler>()
+        .AddScoped<ObterResumoPlataformaHandler>()
+        .AddScoped<ObterSaudeEmpresaHandler>()
+        .AddScoped<ObterOnboardingHandler>()
+        .AddScoped<ListarPlanosHandler>()
+        .AddScoped<CriarPlanoHandler>()
+        .AddScoped<AtualizarPlanoHandler>()
+        .AddScoped<CobrancaHandlers>()
+        .AddScoped<IniciarSuporteHandler>()
+        .AddScoped<ListarAcessosSuporteHandler>()
+        .AddScoped<ListarEventosHandler>()
+        .AddScoped<ComunicadosHandlers>()
+        .AddScoped<RecursosHandlers>()
         .AddScoped<CancelarAgendamentoDoClienteHandler>()
         .AddScoped<AvisarAtrasoHandler>()
         .AddScoped<ObterSalaoDoClienteHandler>()
