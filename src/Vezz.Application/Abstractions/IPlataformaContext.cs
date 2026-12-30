@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Vezz.Domain.Autenticacao;
 using Vezz.Domain.Clientes;
 using Vezz.Domain.Empresas;
 using Vezz.Domain.Planos;
@@ -21,6 +22,7 @@ public interface IPlataformaContext
     DbSet<AcessoSuporte> AcessosSuporte { get; }
     DbSet<Comunicado> Comunicados { get; }
     DbSet<RecursoEmpresa> RecursosEmpresa { get; }
+    DbSet<SessaoRefresh> SessoesRefresh { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

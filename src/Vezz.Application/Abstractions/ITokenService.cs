@@ -3,12 +3,16 @@ using Vezz.Domain.Usuarios;
 
 namespace Vezz.Application.Abstractions;
 
-public record TokenGerado(string Token, DateTime ExpiraEm);
+/// <summary>Token de acesso. O refresh token só vem quando o app pediu para manter a sessão (ManterConectado).</summary>
+public record TokenGerado(string Token, DateTime ExpiraEm, string? RefreshToken = null, DateTime? RefreshExpiraEm = null);
 
 public interface ITokenService
 {
     TokenGerado Gerar(Usuario usuario);
     TokenGerado Gerar(ContaCliente conta);
+
+    /// <summary>Quando um refresh token emitido agora deixa de valer.</summary>
+    DateTime ExpiracaoDoRefresh();
 
     /// <summary>
     /// Acesso de suporte: o painel do dono da empresa, curto (<see cref="Vezz.Domain.Plataforma.AcessoSuporte.MinutosDeValidade"/>

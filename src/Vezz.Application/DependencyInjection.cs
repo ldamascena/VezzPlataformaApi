@@ -38,6 +38,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services) => services
         .AddScoped<LoginHandler>()
+        .AddScoped<Auth.Refresh.EmissorDeRefresh>()
+        .AddScoped<Auth.Refresh.RefreshHandler>()
+        .AddScoped<Auth.Refresh.SairHandler>()
         .AddScoped<Idempotencia.IdempotenciaServico>()
         .AddScoped<CriarEmpresaHandler>()
         .AddScoped<ObterEmpresaHandler>()

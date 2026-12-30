@@ -11,4 +11,7 @@ public class JwtOptions
     [Required, MinLength(32)] public string Key { get; set; } = "";
 
     [Range(1, 1440)] public int ExpiraEmMinutos { get; set; } = 60;
+
+    /// <summary>Vida do refresh token (a sessão no app). Renova a cada uso.</summary>
+    [Range(1, 365)] public int RefreshExpiraEmDias { get; set; } = 30;
 }

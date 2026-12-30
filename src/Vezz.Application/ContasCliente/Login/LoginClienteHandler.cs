@@ -1,17 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Vezz.Application.Abstractions;
+using Vezz.Application.Auth.Refresh;
 using Vezz.Application.Common;
 using Vezz.Domain.Clientes;
 using Vezz.Domain.Common;
 
 namespace Vezz.Application.ContasCliente.Login;
 
-public record LoginClienteCommand(string Telefone, string Senha);
+public record LoginClienteCommand(string Telefone, string Senha, bool ManterConectado = false);
 
 public class LoginClienteHandler(
     IPlataformaContext context, ILeituraResiliente leitura, ISenhaHasher hasher, ITokenService tokens,
-    ILogger<LoginClienteHandler> logger)
+    EmissorDeRefresh refresh, ILogger<LoginClienteHandler> logger)
 {
     public async Task<Result<TokenGerado>> HandleAsync(LoginClienteCommand command, CancellationToken ct)
     {
@@ -27,6 +28,12 @@ public class LoginClienteHandler(
             return ClienteErros.CredenciaisInvalidas;
         }
 
-        return tokens.Gerar(conta);
+        var acesso = tokens.Gerar(conta);
+        if (!command.ManterConectado)
+            return acesso;
+
+        acesso = refresh.Emitir(conta, acesso);
+        await context.SaveChangesAsync(ct);
+        return acesso;
     }
 }
