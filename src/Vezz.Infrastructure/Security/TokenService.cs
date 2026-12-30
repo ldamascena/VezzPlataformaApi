@@ -36,6 +36,8 @@ public class TokenService(IOptions<JwtOptions> options) : ITokenService
     public TokenGerado Gerar(ContaCliente conta) =>
         Assinar([new("sub", conta.ContaClienteId), new("role", Perfis.Cliente)]);
 
+    public DateTime ExpiracaoDoRefresh() => DateTime.UtcNow.AddDays(options.Value.RefreshExpiraEmDias);
+
     private TokenGerado Assinar(IEnumerable<Claim> claims, DateTime? validoAte = null)
     {
         var jwt = options.Value;
