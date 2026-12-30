@@ -62,6 +62,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 
 builder.Services.AddSingleton<IValidador<LoginRequest>, LoginValidador>();
+builder.Services.AddSingleton<IValidador<RefreshRequest>, RefreshValidador>();
 builder.Services.AddSingleton<IValidador<CriarEmpresaRequest>, CriarEmpresaValidador>();
 builder.Services.AddSingleton<IValidador<AtualizarConfiguracaoRequest>, AtualizarConfiguracaoValidador>();
 builder.Services.AddSingleton<IValidador<CadastrarProfissionalRequest>, CadastrarProfissionalValidador>();

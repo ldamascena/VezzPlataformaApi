@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Vezz.Application.Abstractions;
+using Vezz.Application.Auth.Refresh;
 using Vezz.Application.Common;
 using Vezz.Domain.Common;
 using Vezz.Domain.Empresas;
@@ -9,11 +10,11 @@ using Vezz.Domain.Usuarios;
 
 namespace Vezz.Application.Auth.Login;
 
-public record LoginCommand(string Email, string Senha);
+public record LoginCommand(string Email, string Senha, bool ManterConectado = false);
 
 public class LoginHandler(
     IPlataformaContext context, ILeituraResiliente leitura, ISenhaHasher hasher, ITokenService tokens,
-    IRegistroEventos eventos, ILogger<LoginHandler> logger)
+    EmissorDeRefresh refresh, IRegistroEventos eventos, ILogger<LoginHandler> logger)
 {
     /// <summary>Guarda quando o usuário entrou. Falhar aqui nunca impede o login.</summary>
     private async Task RegistrarAcessoAsync(string usuarioId, CancellationToken ct)
@@ -61,6 +62,13 @@ public class LoginHandler(
         }
 
         await RegistrarAcessoAsync(usuario.UsuarioId, ct);
-        return tokens.Gerar(usuario);
+        var acesso = tokens.Gerar(usuario);
+        // Só o app pede para manter a sessão; o painel web e o admin seguem só com o token curto.
+        if (!command.ManterConectado || usuario.Perfil == Perfis.AdminPlataforma)
+            return acesso;
+
+        acesso = refresh.Emitir(usuario, acesso);
+        await context.SaveChangesAsync(ct);
+        return acesso;
     }
 }

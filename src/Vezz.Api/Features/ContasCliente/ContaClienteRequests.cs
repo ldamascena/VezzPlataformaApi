@@ -11,7 +11,7 @@ namespace Vezz.Api.Features.ContasCliente;
 public record RegistrarContaRequest(
     string Nome, string Telefone, string Senha, string? Email = null, DateOnly? DataNascimento = null) : IDadosPessoaisRequest;
 
-public record LoginClienteRequest(string Telefone, string Senha);
+public record LoginClienteRequest(string Telefone, string Senha, bool ManterConectado = false);
 
 public record AtualizarContaRequest(
     string Nome, string Telefone, string? Email = null, DateOnly? DataNascimento = null,
@@ -23,7 +23,7 @@ public static class ContaClienteRequestMappings
 {
     public static RegistrarContaCommand ParaCommand(this RegistrarContaRequest r) => new(r.ParaDados(), r.Senha);
 
-    public static LoginClienteCommand ParaCommand(this LoginClienteRequest r) => new(r.Telefone, r.Senha);
+    public static LoginClienteCommand ParaCommand(this LoginClienteRequest r) => new(r.Telefone, r.Senha, r.ManterConectado);
 
     public static AtualizarContaCommand ParaCommand(this AtualizarContaRequest r, string contaId) =>
         new(contaId, r.ParaDados(), r.SenhaAtual);

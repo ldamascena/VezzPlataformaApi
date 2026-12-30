@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Vezz.Application.Abstractions;
+using Vezz.Domain.Autenticacao;
 using Vezz.Domain.Clientes;
 using Vezz.Domain.Empresas;
 using Vezz.Domain.Planos;
@@ -22,6 +23,7 @@ public class PlataformaDbContext(DbContextOptions<PlataformaDbContext> options, 
     public DbSet<AcessoSuporte> AcessosSuporte => Set<AcessoSuporte>();
     public DbSet<Comunicado> Comunicados => Set<Comunicado>();
     public DbSet<RecursoEmpresa> RecursosEmpresa => Set<RecursoEmpresa>();
+    public DbSet<SessaoRefresh> SessoesRefresh => Set<SessaoRefresh>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -87,6 +89,25 @@ public class PlataformaDbContext(DbContextOptions<PlataformaDbContext> options, 
             b.HasOne<Empresa>().WithMany().HasForeignKey(f => f.EmpresaId).OnDelete(DeleteBehavior.Restrict);
             // Inclui os excluídos: desfavoritar e favoritar de novo reaproveita o mesmo registro.
             b.HasIndex(f => new { f.ContaClienteId, f.EmpresaId }).IsUnique();
+        });
+
+        model.Entity<SessaoRefresh>(b =>
+        {
+            b.Entidade("sessoes_refresh", nameof(SessaoRefresh.SessaoRefreshId));
+            b.Property(s => s.UsuarioId).ComoUuid();
+            b.Property(s => s.ContaClienteId).ComoUuid();
+            b.Property(s => s.TokenHash).HasMaxLength(64);
+            b.Property(s => s.FamiliaId).ComoUuid();
+            b.Property(s => s.ExpiraEm);
+            b.Property(s => s.UsadoEm);
+            b.Property(s => s.RevogadoEm);
+            b.HasOne<Usuario>().WithMany().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<ContaCliente>().WithMany().HasForeignKey(s => s.ContaClienteId).OnDelete(DeleteBehavior.Restrict);
+            // Inclui os excluídos: o hash nunca se repete.
+            b.HasIndex(s => s.TokenHash).IsUnique();
+            b.HasIndex(s => s.FamiliaId);
+            // Exatamente um dono: usuário do salão ou conta de cliente.
+            b.ToTable(t => t.HasCheckConstraint("ck_sessoes_refresh_dono", "(usuario_id IS NULL) <> (conta_cliente_id IS NULL)"));
         });
 
         model.Entity<Plano>(b =>

@@ -23,6 +23,91 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Plataforma
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Vezz.Domain.Autenticacao.SessaoRefresh", b =>
+                {
+                    b.Property<Guid>("SessaoRefreshId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("sessao_refresh_id");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid?>("ContaClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("excluido_em");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<Guid>("FamiliaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("familia_id");
+
+                    b.Property<DateTime?>("RevogadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revogado_em");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTime?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usado_em");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("SessaoRefreshId")
+                        .HasName("pk_sessoes_refresh");
+
+                    b.HasIndex("ContaClienteId")
+                        .HasDatabaseName("ix_sessoes_refresh_conta_cliente_id");
+
+                    b.HasIndex("FamiliaId")
+                        .HasDatabaseName("ix_sessoes_refresh_familia_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sessoes_refresh_token_hash");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_sessoes_refresh_usuario_id");
+
+                    b.ToTable("sessoes_refresh", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sessoes_refresh_dono", "(usuario_id IS NULL) <> (conta_cliente_id IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Vezz.Domain.Clientes.ContaCliente", b =>
                 {
                     b.Property<Guid>("ContaClienteId")
@@ -819,6 +904,21 @@ namespace Vezz.Infrastructure.Persistence.Migracoes.Plataforma
                         .HasDatabaseName("ix_usuarios_empresa_id");
 
                     b.ToTable("usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("Vezz.Domain.Autenticacao.SessaoRefresh", b =>
+                {
+                    b.HasOne("Vezz.Domain.Clientes.ContaCliente", null)
+                        .WithMany()
+                        .HasForeignKey("ContaClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sessoes_refresh_contas_cliente_conta_cliente_id");
+
+                    b.HasOne("Vezz.Domain.Usuarios.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sessoes_refresh_usuarios_usuario_id");
                 });
 
             modelBuilder.Entity("Vezz.Domain.Clientes.SalaoFavorito", b =>
