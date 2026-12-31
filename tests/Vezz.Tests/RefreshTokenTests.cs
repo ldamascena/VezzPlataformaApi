@@ -233,4 +233,36 @@ public class RefreshTokenApiTests(ApiFactory factory) : IClassFixture<ApiFactory
             System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(t.Split('.')[1].Replace('-', '+').Replace('_', '/').PadRight((t.Split('.')[1].Length + 3) / 4 * 4, '=')))).RootElement.GetProperty("sub").GetString()!;
         Assert.NotEqual(Sub(renovadoA.Token), Sub(renovadoB.Token));
     }
+
+    [Fact]
+    public async Task Limpeza_apaga_vencidas_e_revogadas_antigas_e_mantem_as_demais()
+    {
+        var vencida = await LoginAsync(await DonoAsync(), manter: true);
+        var revogada = await LoginAsync(await DonoAsync(), manter: true);
+        var usadaValida = await LoginAsync(await DonoAsync(), manter: true);
+        var recente = await LoginAsync(await DonoAsync(), manter: true);
+        var antes = DateTime.UtcNow.AddDays(-(Vezz.Application.Auth.Refresh.LimparSessoesHandler.DiasDeRetencao + 1));
+
+        await AlterarAsync(vencida.RefreshToken!, s => typeof(SessaoRefresh).GetProperty(nameof(SessaoRefresh.ExpiraEm))!
+            .SetValue(s, antes));
+        await AlterarAsync(revogada.RefreshToken!, s => s.Revogar(antes));
+        await AlterarAsync(usadaValida.RefreshToken!, s => s.MarcarUsada(antes));
+        await AlterarAsync(recente.RefreshToken!, s => s.Revogar(DateTime.UtcNow.AddDays(-1)));
+
+        await using var escopo = factory.Services.CreateAsyncScope();
+        var apagadas = await escopo.ServiceProvider.GetRequiredService<Vezz.Application.Auth.Refresh.LimparSessoesHandler>()
+            .HandleAsync(DateTime.UtcNow, CancellationToken.None);
+        Assert.True(apagadas >= 2);
+
+        var db = escopo.ServiceProvider.GetRequiredService<IPlataformaContext>();
+        async Task<bool> Existe(string refresh)
+        {
+            var hash = SessaoRefresh.HashDe(refresh);
+            return await db.SessoesRefresh.IgnoreQueryFilters().AnyAsync(s => s.TokenHash == hash);
+        }
+        Assert.False(await Existe(vencida.RefreshToken!));
+        Assert.False(await Existe(revogada.RefreshToken!));
+        Assert.True(await Existe(usadaValida.RefreshToken!));
+        Assert.True(await Existe(recente.RefreshToken!));
+    }
 }

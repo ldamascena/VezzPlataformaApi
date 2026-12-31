@@ -41,6 +41,7 @@ public static class DependencyInjection
         .AddScoped<Auth.Refresh.EmissorDeRefresh>()
         .AddScoped<Auth.Refresh.RefreshHandler>()
         .AddScoped<Auth.Refresh.SairHandler>()
+        .AddScoped<Auth.Refresh.LimparSessoesHandler>()
         .AddScoped<Idempotencia.IdempotenciaServico>()
         .AddScoped<CriarEmpresaHandler>()
         .AddScoped<ObterEmpresaHandler>()
