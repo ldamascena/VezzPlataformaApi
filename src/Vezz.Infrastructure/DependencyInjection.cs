@@ -36,6 +36,7 @@ public static class DependencyInjection
 
         services.AddSingleton<EstadoInicializacao>();
         services.AddHostedService<BancoInicializacao>();
+        services.AddHostedService<LimpezaDeSessoes>();
         services.AddHealthChecks().AddCheck<BancoHealthCheck>("postgresql", tags: ["ready"]);
 
         return services;
